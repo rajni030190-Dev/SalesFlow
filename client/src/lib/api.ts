@@ -25,8 +25,10 @@ export function registerSessionExpiredHandler(handler: (() => void) | null) {
   sessionExpiredHandler = handler;
 }
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+
 const api = axios.create({
-  baseURL: '/api/v1',
+  baseURL: API_BASE_URL,
   withCredentials: true,
   timeout: 25000,
   headers: {
@@ -52,7 +54,7 @@ export async function refreshAccessToken(): Promise<string | null> {
   }
 
   refreshPromise = axios
-    .post('/api/v1/auth/refresh', {}, { withCredentials: true })
+    .post(`${API_BASE_URL}/auth/refresh`, {}, { withCredentials: true })
     .then((res) => {
       if (res.data?.success && res.data?.data?.accessToken) {
         const nextToken = res.data.data.accessToken as string;
