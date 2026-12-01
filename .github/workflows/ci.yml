@@ -1,0 +1,75 @@
+name: SalesFlow CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  verify-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: file:./dev.db
+      JWT_ACCESS_SECRET: ci-test-access-secret-not-for-prod
+      JWT_REFRESH_SECRET: ci-test-refresh-secret-not-for-prod
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: |
+            server/package-lock.json
+            client/package-lock.json
+
+      - name: Install server dependencies
+        run: npm --prefix server ci
+
+      - name: Install client dependencies
+        run: npm --prefix client ci
+
+      - name: Validate Prisma schemas (Dev & Prod)
+        run: |
+          npx --prefix server prisma validate --schema=server/prisma/schema.prisma
+          DATABASE_URL="postgresql://postgres:postgres@localhost:5432/salesflow" npx --prefix server prisma validate --schema=server/prisma/schema.postgresql.prisma
+
+      - name: Prepare test database and seed
+        run: |
+          npx --prefix server prisma generate --schema=server/prisma/schema.prisma
+          npx --prefix server prisma db push --schema=server/prisma/schema.prisma
+          npm --prefix server run db:seed
+
+      - name: TypeScript & Production Builds
+        run: |
+          npm --prefix server run build
+          npm --prefix client run build
+
+      - name: Run Backend Integration & Security Tests
+        run: npm --prefix server test
+
+      - name: Run Frontend Unit & Component Tests
+        run: npm --prefix client test
+
+      - name: Install Playwright Chromium
+        run: npx --prefix client playwright install --with-deps chromium
+
+      - name: Run Playwright E2E Tests
+        run: npm --prefix client run test:e2e
+
+      - name: Upload Playwright Failure Artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-artifacts
+          path: |
+            client/playwright-report/
+            client/test-results/
+          retention-days: 7

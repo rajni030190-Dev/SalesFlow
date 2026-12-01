@@ -1,0 +1,430 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Organization {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  logoUrl     String?
+  billingTier String   @default("ENTERPRISE")
+  currency    String   @default("USD")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users         User[]
+  teams         Team[]
+  leads         Lead[]
+  customers     Customer[]
+  deals         Deal[]
+  dealStages    DealStage[]
+  products      Product[]
+  quotations    Quotation[]
+  activities    Activity[]
+  salesTargets  SalesTarget[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+  documents     OrganizationDocument[]
+
+  @@map("organizations")
+}
+
+model User {
+  id             String    @id @default(uuid())
+  organizationId String
+  teamId         String?
+  email          String    @unique
+  passwordHash   String
+  firstName      String
+  lastName       String
+  phone          String?
+  role           String    @default("SALES_EXECUTIVE") // SUPER_ADMIN, COMPANY_ADMIN, SALES_MANAGER, SALES_EXECUTIVE
+  isActive       Boolean   @default(true)
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  team           Team?           @relation("TeamMembers", fields: [teamId], references: [id], onDelete: SetNull)
+  managedTeams   Team[]          @relation("TeamManager")
+  refreshTokens  RefreshToken[]
+  assignedLeads  Lead[]          @relation("AssignedLeads")
+  ownedDeals     Deal[]          @relation("OwnedDeals")
+  ownedCustomers Customer[]      @relation("OwnedCustomers")
+  activities     Activity[]
+  salesTargets   SalesTarget[]
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+  uploadedDocs   OrganizationDocument[]
+
+  @@index([organizationId])
+  @@index([organizationId, role])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String   @unique
+  userAgent String?
+  ipAddress String?
+  isRevoked Boolean  @default(false)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Team {
+  id             String   @id @default(uuid())
+  organizationId String
+  managerId      String?
+  name           String
+  description    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  manager      User?         @relation("TeamManager", fields: [managerId], references: [id], onDelete: SetNull)
+  members      User[]        @relation("TeamMembers")
+  salesTargets SalesTarget[]
+
+  @@index([organizationId])
+  @@map("teams")
+}
+
+model Lead {
+  id                  String    @id @default(uuid())
+  organizationId      String
+  assignedUserId      String?
+  firstName           String
+  lastName            String
+  companyName         String?
+  email               String
+  phone               String?
+  source              String    @default("WEBSITE") // WEBSITE, REFERRAL, COLD_CALL, SOCIAL, TRADE_SHOW, OTHER
+  status              String    @default("NEW")     // NEW, CONTACTED, QUALIFIED, UNQUALIFIED, CONVERTED
+  priority            String    @default("MEDIUM")  // LOW, MEDIUM, HIGH, URGENT
+  estimatedValue      Float     @default(0)
+  notes               String?
+  convertedCustomerId String?
+  convertedDealId     String?
+  convertedAt         DateTime?
+  deletedAt           DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignedUser User?        @relation("AssignedLeads", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  activities   Activity[]
+
+  @@index([organizationId])
+  @@index([organizationId, status])
+  @@index([organizationId, priority])
+  @@index([organizationId, email])
+  @@map("leads")
+}
+
+model Customer {
+  id             String    @id @default(uuid())
+  organizationId String
+  ownerUserId    String?
+  companyName    String
+  industry       String?
+  website        String?
+  taxId          String?
+  addressLine    String?
+  city           String?
+  state          String?
+  country        String?
+  postalCode     String?
+  deletedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  ownerUser    User?        @relation("OwnedCustomers", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  contacts     Contact[]
+  deals        Deal[]
+  quotations   Quotation[]
+  activities   Activity[]
+
+  @@index([organizationId])
+  @@index([organizationId, companyName])
+  @@map("customers")
+}
+
+model Contact {
+  id          String   @id @default(uuid())
+  customerId  String
+  firstName   String
+  lastName    String
+  email       String
+  phone       String?
+  designation String?
+  isPrimary   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@map("contacts")
+}
+
+model DealStage {
+  id                 String   @id @default(uuid())
+  organizationId     String
+  name               String
+  displayOrder       Int
+  defaultProbability Int      @default(50)
+  isWon              Boolean  @default(false)
+  isLost             Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deals        Deal[]
+
+  @@index([organizationId, displayOrder])
+  @@map("deal_stages")
+}
+
+model Deal {
+  id                String    @id @default(uuid())
+  organizationId    String
+  customerId        String
+  stageId           String
+  ownerUserId       String?
+  title             String
+  value             Float     @default(0)
+  currency          String    @default("USD")
+  probability       Int       @default(50)
+  expectedCloseDate DateTime?
+  winLossReason     String?
+  positionInStage   Int       @default(0)
+  notes             String?
+  closedAt          DateTime?
+  deletedAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer     Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  stage        DealStage    @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  ownerUser    User?        @relation("OwnedDeals", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  quotations   Quotation[]
+  activities   Activity[]
+
+  @@index([organizationId])
+  @@index([organizationId, stageId])
+  @@index([organizationId, customerId])
+  @@index([organizationId, closedAt])
+  @@map("deals")
+}
+
+model Product {
+  id             String   @id @default(uuid())
+  organizationId String
+  sku            String
+  name           String
+  description    String?
+  unitPrice      Float    @default(0)
+  taxRate        Float    @default(0)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  quotationItems QuotationItem[]
+
+  @@unique([organizationId, sku])
+  @@map("products")
+}
+
+model Quotation {
+  id              String   @id @default(uuid())
+  organizationId  String
+  customerId      String
+  dealId          String?
+  createdById     String?
+  quotationNumber String   @unique
+  status          String   @default("DRAFT") // DRAFT, SENT, ACCEPTED, REJECTED, EXPIRED
+  issueDate       DateTime @default(now())
+  expiryDate      DateTime
+  subtotal        Float    @default(0)
+  discountTotal   Float    @default(0)
+  taxTotal        Float    @default(0)
+  grandTotal      Float    @default(0)
+  notes           String?
+  terms           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer     Customer        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  deal         Deal?           @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  items        QuotationItem[]
+
+  @@index([organizationId])
+  @@index([organizationId, customerId])
+  @@index([organizationId, status])
+  @@map("quotations")
+}
+
+model QuotationItem {
+  id                 String  @id @default(uuid())
+  quotationId        String
+  productId          String?
+  description        String
+  quantity           Int     @default(1)
+  unitPrice          Float   @default(0)
+  discountPercentage Float   @default(0)
+  taxRate            Float   @default(0)
+  lineTotal          Float   @default(0)
+
+  quotation Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  product   Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([quotationId])
+  @@map("quotation_items")
+}
+
+model Activity {
+  id             String    @id @default(uuid())
+  organizationId String
+  userId         String
+  leadId         String?
+  customerId     String?
+  dealId         String?
+  type           String    @default("TASK") // CALL, MEETING, EMAIL, NOTE, TASK
+  subject        String
+  description    String?
+  scheduledAt    DateTime
+  completedAt    DateTime?
+  status         String    @default("PENDING") // PENDING, COMPLETED, CANCELLED
+  reminderAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lead         Lead?        @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  customer     Customer?    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  deal         Deal?        @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([organizationId, scheduledAt])
+  @@index([organizationId, status])
+  @@index([organizationId, userId])
+  @@map("activities")
+}
+
+model SalesTarget {
+  id                String   @id @default(uuid())
+  organizationId    String
+  userId            String?
+  teamId            String?
+  period            String   @default("MONTHLY") // MONTHLY, QUARTERLY, ANNUAL
+  startDate         DateTime
+  endDate           DateTime
+  revenueTarget     Float    @default(0)
+  achievedRevenue   Float    @default(0)
+  dealCountTarget   Int      @default(0)
+  achievedDeals     Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team         Team?        @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([organizationId, userId])
+  @@index([organizationId, teamId])
+  @@map("sales_targets")
+}
+
+model Notification {
+  id             String   @id @default(uuid())
+  organizationId String
+  userId         String
+  title          String
+  message        String
+  entityType     String?  // LEAD, DEAL, ACTIVITY, QUOTATION
+  entityId       String?
+  isRead         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, userId, isRead])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id             String   @id @default(uuid())
+  organizationId String
+  userId         String?
+  action         String   // CREATE, UPDATE, DELETE, STATUS_CHANGE, EXPORT
+  entityType     String
+  entityId       String
+  oldValues      String?  // JSON string
+  newValues      String?  // JSON string
+  ipAddress      String?
+  userAgent      String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, entityType, entityId])
+  @@map("audit_logs")
+}
+
+// Prepared for Future RAG / Semantic Retrieval Integration
+model OrganizationDocument {
+  id             String   @id @default(uuid())
+  organizationId String
+  uploadedById   String
+  title          String
+  fileType       String
+  fileUrl        String
+  status         String   @default("PROCESSED") // PROCESSING, PROCESSED, FAILED
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  uploadedBy   User            @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+  chunks       DocumentChunk[]
+
+  @@index([organizationId])
+  @@map("organization_documents")
+}
+
+model DocumentChunk {
+  id             String   @id @default(uuid())
+  organizationId String
+  documentId     String
+  chunkIndex     Int
+  content        String
+  embedding      String?  // Stored vector string or pgvector representation
+  metadata       String?  // JSON string of chunk metadata
+  createdAt      DateTime @default(now())
+
+  document OrganizationDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([documentId])
+  @@map("document_chunks")
+}

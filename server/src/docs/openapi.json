@@ -1,0 +1,521 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "SalesFlow CRM API",
+    "version": "1.0.0",
+    "description": "Production REST API for SalesFlow – Sales & Customer Management Platform with multi-tenant data isolation and role-based access control."
+  },
+  "servers": [
+    {
+      "url": "/api/v1",
+      "description": "SalesFlow v1 API Base"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT Access Token header: Bearer <token>"
+      }
+    },
+    "schemas": {
+      "ApiResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": true },
+          "message": { "type": "string", "example": "Operation completed successfully" },
+          "data": { "type": "object", "nullable": true },
+          "meta": { "type": "object" },
+          "error": { "type": "object", "nullable": true }
+        }
+      },
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": false },
+          "message": { "type": "string", "example": "Validation failed" },
+          "code": { "type": "string", "example": "VALIDATION_ERROR" },
+          "errors": { "type": "array", "items": { "type": "object" } },
+          "data": { "type": "null" }
+        }
+      },
+      "PaginationMeta": {
+        "type": "object",
+        "properties": {
+          "page": { "type": "integer", "example": 1 },
+          "limit": { "type": "integer", "example": 25 },
+          "totalCount": { "type": "integer", "example": 100 },
+          "totalPages": { "type": "integer", "example": 4 },
+          "hasNextPage": { "type": "boolean", "example": true },
+          "hasPreviousPage": { "type": "boolean", "example": false }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "example": "admin@apexsolutions.com" },
+          "password": { "type": "string", "example": "SalesFlow2026!" }
+        }
+      },
+      "Lead": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "organizationId": { "type": "string", "format": "uuid" },
+          "firstName": { "type": "string" },
+          "lastName": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "phone": { "type": "string", "nullable": true },
+          "companyName": { "type": "string", "nullable": true },
+          "source": { "type": "string", "enum": ["WEBSITE", "REFERRAL", "COLD_CALL", "SOCIAL", "TRADE_SHOW", "OTHER"] },
+          "status": { "type": "string", "enum": ["NEW", "CONTACTED", "QUALIFIED", "UNQUALIFIED", "CONVERTED"] },
+          "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] },
+          "estimatedValue": { "type": "number", "example": 15000.00 },
+          "assignedUserId": { "type": "string", "format": "uuid", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Customer": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "organizationId": { "type": "string", "format": "uuid" },
+          "companyName": { "type": "string" },
+          "website": { "type": "string", "nullable": true },
+          "industry": { "type": "string", "nullable": true },
+          "annualRevenue": { "type": "number", "nullable": true },
+          "phone": { "type": "string", "nullable": true },
+          "city": { "type": "string", "nullable": true },
+          "country": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Deal": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "organizationId": { "type": "string", "format": "uuid" },
+          "customerId": { "type": "string", "format": "uuid" },
+          "stageId": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "value": { "type": "number", "example": 25000.00 },
+          "probability": { "type": "integer", "example": 75 },
+          "expectedCloseDate": { "type": "string", "format": "date-time", "nullable": true },
+          "isClosed": { "type": "boolean" },
+          "closedAt": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "Quotation": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "quotationNumber": { "type": "string", "example": "QT-2026-0001" },
+          "customerId": { "type": "string", "format": "uuid" },
+          "dealId": { "type": "string", "format": "uuid", "nullable": true },
+          "status": { "type": "string", "enum": ["DRAFT", "SENT", "ACCEPTED", "REJECTED", "EXPIRED"] },
+          "subtotal": { "type": "number", "example": 1000.00 },
+          "taxAmount": { "type": "number", "example": 100.00 },
+          "discountAmount": { "type": "number", "example": 50.00 },
+          "totalAmount": { "type": "number", "example": 1050.00 },
+          "validUntil": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Activity": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "type": { "type": "string", "enum": ["CALL", "MEETING", "EMAIL", "TASK", "NOTE"] },
+          "subject": { "type": "string" },
+          "description": { "type": "string", "nullable": true },
+          "scheduledAt": { "type": "string", "format": "date-time" },
+          "status": { "type": "string", "enum": ["PENDING", "COMPLETED", "CANCELLED"] }
+        }
+      },
+      "SalesTarget": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "userId": { "type": "string", "format": "uuid" },
+          "targetAmount": { "type": "number", "example": 100000.00 },
+          "achievedAmount": { "type": "number", "example": 45000.00 },
+          "achievementPercentage": { "type": "number", "example": 45.00 },
+          "startDate": { "type": "string", "format": "date-time" },
+          "endDate": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Authenticate user with email and password",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Authenticated successfully with tokens and user profile" },
+          "401": { "description": "Invalid credentials", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["Authentication"],
+        "summary": "Get authenticated user profile",
+        "responses": {
+          "200": { "description": "Current user profile" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Rotate refresh token and issue new access token",
+        "security": [],
+        "responses": {
+          "200": { "description": "Token rotated successfully" },
+          "401": { "description": "Invalid or revoked refresh token" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Revoke active session and logout",
+        "responses": {
+          "200": { "description": "Logged out successfully" }
+        }
+      }
+    },
+    "/leads": {
+      "get": {
+        "tags": ["Leads"],
+        "summary": "List leads with pagination, search and filters",
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 25 } },
+          { "name": "search", "in": "query", "schema": { "type": "string" } },
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          { "name": "priority", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Paginated list of leads" }
+        }
+      },
+      "post": {
+        "tags": ["Leads"],
+        "summary": "Create a new lead",
+        "responses": {
+          "201": { "description": "Lead created successfully" },
+          "409": { "description": "Duplicate active lead email in organization" }
+        }
+      }
+    },
+    "/leads/{id}": {
+      "get": {
+        "tags": ["Leads"],
+        "summary": "Get lead details by UUID",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "Lead details" },
+          "404": { "description": "Lead not found" }
+        }
+      },
+      "patch": {
+        "tags": ["Leads"],
+        "summary": "Update lead details",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "Lead updated" }
+        }
+      },
+      "delete": {
+        "tags": ["Leads"],
+        "summary": "Soft delete lead (Admin / Manager only)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "Lead soft-deleted" },
+          "403": { "description": "Forbidden" }
+        }
+      }
+    },
+    "/leads/{id}/convert": {
+      "post": {
+        "tags": ["Leads"],
+        "summary": "Atomically convert lead to customer, contact and deal",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "Lead converted successfully" }
+        }
+      }
+    },
+    "/customers": {
+      "get": {
+        "tags": ["Customers"],
+        "summary": "List customers with contact counts",
+        "responses": {
+          "200": { "description": "List of customers" }
+        }
+      },
+      "post": {
+        "tags": ["Customers"],
+        "summary": "Create new customer organization and primary contact",
+        "responses": {
+          "201": { "description": "Customer created" },
+          "409": { "description": "Duplicate customer company name" }
+        }
+      }
+    },
+    "/customers/{id}": {
+      "get": {
+        "tags": ["Customers"],
+        "summary": "Get customer by UUID",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "Customer details" },
+          "404": { "description": "Customer not found" }
+        }
+      },
+      "patch": {
+        "tags": ["Customers"],
+        "summary": "Update customer details",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "Customer updated" }
+        }
+      }
+    },
+    "/customers/{id}/contacts": {
+      "post": {
+        "tags": ["Customers"],
+        "summary": "Add contact person to customer",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "201": { "description": "Contact created" },
+          "409": { "description": "Duplicate contact email" }
+        }
+      }
+    },
+    "/deals": {
+      "get": {
+        "tags": ["Deals"],
+        "summary": "List deals with customer and stage",
+        "responses": {
+          "200": { "description": "List of deals" }
+        }
+      },
+      "post": {
+        "tags": ["Deals"],
+        "summary": "Create a new deal opportunity",
+        "responses": {
+          "201": { "description": "Deal created" },
+          "409": { "description": "Duplicate deal title" }
+        }
+      }
+    },
+    "/deals/kanban": {
+      "get": {
+        "tags": ["Deals"],
+        "summary": "Retrieve pipeline kanban columns with deal counts and sums",
+        "responses": {
+          "200": { "description": "Kanban board stages and deals" }
+        }
+      }
+    },
+    "/deals/stages": {
+      "get": {
+        "tags": ["Deals"],
+        "summary": "List configured pipeline deal stages",
+        "responses": {
+          "200": { "description": "Pipeline stages" }
+        }
+      }
+    },
+    "/deals/{id}/stage": {
+      "patch": {
+        "tags": ["Deals"],
+        "summary": "Move deal across pipeline stages",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "Stage updated" }
+        }
+      }
+    },
+    "/deals/{id}/close": {
+      "post": {
+        "tags": ["Deals"],
+        "summary": "Close deal as Won or Lost",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "Deal closed" }
+        }
+      }
+    },
+    "/activities": {
+      "get": {
+        "tags": ["Activities"],
+        "summary": "List follow-up activities, calls, and meetings",
+        "responses": {
+          "200": { "description": "List of activities" }
+        }
+      },
+      "post": {
+        "tags": ["Activities"],
+        "summary": "Schedule a new activity",
+        "responses": {
+          "201": { "description": "Activity scheduled" }
+        }
+      }
+    },
+    "/activities/calendar": {
+      "get": {
+        "tags": ["Activities"],
+        "summary": "Retrieve calendar activity feed for month view",
+        "responses": {
+          "200": { "description": "Calendar activities" }
+        }
+      }
+    },
+    "/activities/{id}": {
+      "patch": {
+        "tags": ["Activities"],
+        "summary": "Update activity details or mark completed",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "Activity updated" }
+        }
+      },
+      "delete": {
+        "tags": ["Activities"],
+        "summary": "Cancel or delete activity",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "Activity deleted" }
+        }
+      }
+    },
+    "/quotations": {
+      "get": {
+        "tags": ["Quotations"],
+        "summary": "List commercial quotations with customer and totals",
+        "responses": {
+          "200": { "description": "Quotations list" }
+        }
+      },
+      "post": {
+        "tags": ["Quotations"],
+        "summary": "Create commercial quotation with line items and exact financial rounding",
+        "responses": {
+          "201": { "description": "Quotation created with calculated totals" }
+        }
+      }
+    },
+    "/quotations/products": {
+      "get": {
+        "tags": ["Quotations"],
+        "summary": "List product catalog items",
+        "responses": {
+          "200": { "description": "Product catalog" }
+        }
+      },
+      "post": {
+        "tags": ["Quotations"],
+        "summary": "Add item to product catalog",
+        "responses": {
+          "201": { "description": "Product created" },
+          "409": { "description": "Duplicate SKU" }
+        }
+      }
+    },
+    "/quotations/{id}/status": {
+      "patch": {
+        "tags": ["Quotations"],
+        "summary": "Transition quotation status (DRAFT -> SENT -> ACCEPTED/REJECTED)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "Status updated" },
+          "403": { "description": "Forbidden status transition" }
+        }
+      }
+    },
+    "/sales-targets": {
+      "get": {
+        "tags": ["Sales Targets"],
+        "summary": "List quotas and targets (role-scoped)",
+        "responses": {
+          "200": { "description": "List of targets" }
+        }
+      },
+      "post": {
+        "tags": ["Sales Targets"],
+        "summary": "Create sales quota (Admin / Manager only)",
+        "responses": {
+          "201": { "description": "Sales target created" }
+        }
+      }
+    },
+    "/sales-targets/{id}/recalculate": {
+      "post": {
+        "tags": ["Sales Targets"],
+        "summary": "Recalculate target achievement from actual closed won deals",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "Target achievement updated" }
+        }
+      }
+    },
+    "/analytics/dashboard": {
+      "get": {
+        "tags": ["Analytics"],
+        "summary": "Comprehensive dashboard KPI summary and metrics",
+        "responses": {
+          "200": { "description": "Dashboard metrics" }
+        }
+      }
+    },
+    "/analytics/lead-sources": {
+      "get": {
+        "tags": ["Analytics"],
+        "summary": "Lead source funnel distribution and performance",
+        "responses": {
+          "200": { "description": "Source performance report" }
+        }
+      }
+    },
+    "/analytics/revenue-trends": {
+      "get": {
+        "tags": ["Analytics"],
+        "summary": "Monthly won deal revenue trajectory",
+        "responses": {
+          "200": { "description": "Revenue trends" }
+        }
+      }
+    },
+    "/audit": {
+      "get": {
+        "tags": ["Audit Logs"],
+        "summary": "List security and business audit logs (Admin only)",
+        "responses": {
+          "200": { "description": "Audit trail records" },
+          "403": { "description": "Forbidden" }
+        }
+      }
+    }
+  }
+}

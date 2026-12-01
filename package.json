@@ -1,0 +1,20 @@
+{
+  "name": "salesflow-crm",
+  "version": "1.0.0",
+  "description": "SalesFlow – Sales & Customer Management Platform",
+  "private": true,
+  "scripts": {
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build:server": "npm --prefix server run build",
+    "build:client": "npm --prefix client run build",
+    "build": "npm run build:server && npm run build:client",
+    "seed": "npm --prefix server run db:seed",
+    "test:server": "npm --prefix server test",
+    "test:client": "npm --prefix client test",
+    "test": "npm --prefix server test && npm --prefix client test"
+  },
+  "keywords": ["crm", "sales", "pipeline", "kanban", "react", "nodejs", "prisma", "typescript"],
+  "author": "SalesFlow Team",
+  "license": "ISC"
+}
