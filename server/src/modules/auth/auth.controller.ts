@@ -5,6 +5,15 @@ import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '.
 import { sendSuccess, sendError } from '../../utils/response';
 import { AppError } from '../../middleware/errorHandler';
 import { createAuditLog } from '../../utils/auditLogger';
+import { sendTransactionalEmail } from '../../utils/email';
+
+const isProduction = process.env.NODE_ENV === 'production';
+const REFRESH_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: (isProduction ? 'none' : 'lax') as 'none' | 'lax',
+  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+};
 
 export class AuthController {
   static async login(req: Request, res: Response, next: NextFunction) {
@@ -61,12 +70,7 @@ export class AuthController {
       });
 
       // Set refresh token as HTTP-Only Cookie
-      res.cookie('refreshToken', refreshToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-      });
+      res.cookie('refreshToken', refreshToken, REFRESH_COOKIE_OPTIONS);
 
       await createAuditLog({
         req,
@@ -140,7 +144,11 @@ export class AuthController {
           where: { userId: user.id },
           data: { isRevoked: true },
         });
-        res.clearCookie('refreshToken');
+        res.clearCookie('refreshToken', {
+          httpOnly: true,
+          secure: isProduction,
+          sameSite: isProduction ? 'none' : 'lax',
+        });
         throw new AppError('Revoked refresh token reuse detected. All sessions terminated.', 401, 'TOKEN_REUSE_DETECTED');
       }
 
@@ -183,12 +191,7 @@ export class AuthController {
         },
       });
 
-      res.cookie('refreshToken', newRefreshToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 7 * 24 * 60 * 60 * 1000,
-      });
+      res.cookie('refreshToken', newRefreshToken, REFRESH_COOKIE_OPTIONS);
 
       return sendSuccess({
         res,
@@ -218,7 +221,11 @@ export class AuthController {
         }
       }
 
-      res.clearCookie('refreshToken');
+      res.clearCookie('refreshToken', {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: isProduction ? 'none' : 'lax',
+      });
       return sendSuccess({
         res,
         message: 'Logged out successfully',
@@ -266,6 +273,15 @@ export class AuthController {
     try {
       const { email } = req.body;
       const user = await prisma.user.findUnique({ where: { email } });
+      if (user && user.isActive) {
+        void sendTransactionalEmail({
+          toEmail: user.email,
+          toName: `${user.firstName} ${user.lastName}`,
+          subject: 'SalesFlow CRM – Password Reset Request',
+          htmlContent: `<p>Hello ${user.firstName},</p><p>We received a password reset request for your SalesFlow CRM account. If you did not request this, you can safely ignore this email.</p>`,
+          textContent: `Hello ${user.firstName}, we received a password reset request for your SalesFlow CRM account.`,
+        });
+      }
       // Always return success to prevent email enumeration
       return sendSuccess({
         res,

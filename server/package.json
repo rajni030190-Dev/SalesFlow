@@ -6,10 +6,13 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
+    "build:prod": "npx prisma generate --schema=prisma/schema.postgresql.prisma && tsc",
     "start": "node dist/index.js",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
+    "db:push:prod": "npx prisma db push --schema=prisma/schema.postgresql.prisma",
     "db:seed": "tsx prisma/seed.ts",
+    "seed:prod": "npx prisma generate --schema=prisma/schema.postgresql.prisma && tsx prisma/seed.ts",
     "test": "vitest run"
   },
   "dependencies": {
