@@ -96,6 +96,10 @@ npm --prefix client run test:e2e
 Interactive OpenAPI / Swagger UI documentation is available locally at:
 `http://localhost:5000/api/v1/docs`
 
+### Live Deployment
+- **Frontend (Cloudflare):** `https://salesflow.rajni030190.workers.dev`
+- **Backend API (Render):** `https://salesflow-api-mohv.onrender.com`
+
 ---
 
 ## 6. Project Architecture
