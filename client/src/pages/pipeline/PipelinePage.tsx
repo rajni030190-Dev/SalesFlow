@@ -173,7 +173,7 @@ export const PipelinePage: React.FC = () => {
   };
 
   const totalPipelineValue = columns.reduce(
-    (acc: number, col: any) => acc + (col.totalValue || 0),
+    (acc: number, col: any) => acc + Number(col.totalValue || 0),
     0
   );
   const totalDealsCount = columns.reduce(
@@ -259,7 +259,7 @@ export const PipelinePage: React.FC = () => {
                       </span>
                     </div>
                     <span className="text-[11px] font-bold text-slate-700 shrink-0">
-                      ${(column.totalValue || 0).toLocaleString()}
+                      ${Number(column.totalValue || 0).toLocaleString()}
                     </span>
                   </div>
 
@@ -291,7 +291,7 @@ export const PipelinePage: React.FC = () => {
 
                           <div className="flex items-center justify-between text-[11px]">
                             <span className="text-indigo-600 font-bold">
-                              ${(deal.value || 0).toLocaleString()}
+                              ${Number(deal.value || 0).toLocaleString()}
                             </span>
                             <span className="text-slate-400 text-[10px] truncate max-w-[120px]">
                               {deal.customer?.companyName}

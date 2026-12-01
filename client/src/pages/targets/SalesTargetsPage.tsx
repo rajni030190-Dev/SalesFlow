@@ -153,9 +153,18 @@ export const SalesTargetsPage: React.FC = () => {
     }
   };
 
-  const totalTargetRevenue = filteredTargets.reduce((acc, t) => acc + (t.revenueTarget || 0), 0);
-  const totalAchievedRevenue = filteredTargets.reduce((acc, t) => acc + (t.achievedRevenue || 0), 0);
-  const totalWonDeals = filteredTargets.reduce((acc, t) => acc + (t.achievedDeals || 0), 0);
+  const totalTargetRevenue = filteredTargets.reduce(
+    (acc, t) => acc + Number(t.revenueTarget || 0),
+    0
+  );
+  const totalAchievedRevenue = filteredTargets.reduce(
+    (acc, t) => acc + Number(t.achievedRevenue || 0),
+    0
+  );
+  const totalWonDeals = filteredTargets.reduce(
+    (acc, t) => acc + Number(t.achievedDeals || 0),
+    0
+  );
   const overallPace =
     totalTargetRevenue > 0
       ? Math.round((totalAchievedRevenue / totalTargetRevenue) * 1000) / 10
@@ -213,10 +222,10 @@ export const SalesTargetsPage: React.FC = () => {
           <div className="w-48 space-y-1">
             <div className="flex justify-between text-xs font-semibold">
               <span className="text-slate-900">
-                ${(row.achievedRevenue || 0).toLocaleString()}
+                ${Number(row.achievedRevenue || 0).toLocaleString()}
               </span>
               <span className="text-slate-400">
-                / ${(row.revenueTarget || 0).toLocaleString()}
+                / ${Number(row.revenueTarget || 0).toLocaleString()}
               </span>
             </div>
             <div

@@ -88,7 +88,7 @@ export const DashboardPage: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <StatCard
           title="Total Won Revenue"
-          value={`$${summary.totalRevenue.toLocaleString()}`}
+          value={`$${Number(summary.totalRevenue || 0).toLocaleString()}`}
           subtitle={`${summary.wonDeals} deals successfully closed`}
           icon={DollarSign}
           iconColor="text-emerald-600"
@@ -104,7 +104,7 @@ export const DashboardPage: React.FC = () => {
         />
         <StatCard
           title="Active Pipeline Value"
-          value={`$${summary.pipelineValue.toLocaleString()}`}
+          value={`$${Number(summary.pipelineValue || 0).toLocaleString()}`}
           subtitle={`${summary.activeDeals} deals currently in negotiation`}
           icon={Briefcase}
           iconColor="text-indigo-600"

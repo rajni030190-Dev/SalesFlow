@@ -31,8 +31,10 @@ export interface SalesTarget {
 }
 
 export function calculateTargetAchievement(target: Pick<SalesTarget, 'revenueTarget' | 'achievedRevenue'>): number {
-  if (!target.revenueTarget || target.revenueTarget <= 0) return 0;
-  return Math.round(((target.achievedRevenue || 0) / target.revenueTarget) * 1000) / 10;
+  const targetVal = Number(target.revenueTarget || 0);
+  const achievedVal = Number(target.achievedRevenue || 0);
+  if (targetVal <= 0) return 0;
+  return Math.round((achievedVal / targetVal) * 1000) / 10;
 }
 
 export function useSalesTargets(params: Record<string, any> = {}) {

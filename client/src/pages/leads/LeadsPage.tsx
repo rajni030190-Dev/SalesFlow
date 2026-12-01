@@ -279,7 +279,7 @@ export const LeadsPage: React.FC = () => {
       header: 'Est. Value',
       cell: (row) => (
         <span className="font-bold text-slate-900">
-          ${(row.estimatedValue || 0).toLocaleString()}
+          ${Number(row.estimatedValue || 0).toLocaleString()}
         </span>
       ),
     },
