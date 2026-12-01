@@ -231,7 +231,7 @@ export class SalesTargetsController {
         select: { value: true },
       });
 
-      const achievedRevenue = closedDeals.reduce((sum, d) => sum + d.value, 0);
+      const achievedRevenue = closedDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
       const achievedDeals = closedDeals.length;
 
       const updated = await prisma.salesTarget.update({

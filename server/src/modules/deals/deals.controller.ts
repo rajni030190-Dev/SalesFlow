@@ -36,7 +36,7 @@ export class DealsController {
       // 3. Group deals by stage with stage metadata & aggregated column value
       const kanbanColumns = stages.map((stage) => {
         const stageDeals = deals.filter((d) => d.stageId === stage.id);
-        const totalValue = stageDeals.reduce((sum, d) => sum + (d.value || 0), 0);
+        const totalValue = stageDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
 
         return {
           ...stage,

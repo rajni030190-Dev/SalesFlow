@@ -85,22 +85,23 @@ export class AnalyticsController {
       let prev30DaysWonRevenue = 0;
 
       allDeals.forEach((d) => {
+        const val = Number(d.value || 0);
         if (wonStageIds.has(d.stageId)) {
           wonDealsCount++;
-          totalRevenue += d.value;
+          totalRevenue += val;
           if (d.closedAt) {
             const closed = new Date(d.closedAt);
             if (closed >= thirtyDaysAgo) {
-              current30DaysWonRevenue += d.value;
+              current30DaysWonRevenue += val;
             } else if (closed >= sixtyDaysAgo && closed < thirtyDaysAgo) {
-              prev30DaysWonRevenue += d.value;
+              prev30DaysWonRevenue += val;
             }
           }
         } else if (lostStageIds.has(d.stageId)) {
           lostDealsCount++;
         } else {
           activeDealsCount++;
-          pipelineValue += d.value;
+          pipelineValue += val;
         }
       });
 
@@ -188,7 +189,7 @@ export class AnalyticsController {
         const key = `${monthNames[d.getMonth()]} ${d.getFullYear()}`;
         if (trendsMap.has(key)) {
           const item = trendsMap.get(key)!;
-          item.revenue += deal.value;
+          item.revenue += Number(deal.value || 0);
           item.dealsCount += 1;
         }
       });
@@ -226,7 +227,7 @@ export class AnalyticsController {
         const convertedLeads = rep.assignedLeads.filter((l) => l.status === 'CONVERTED').length;
         const totalDeals = rep.ownedDeals.length;
         const wonDeals = rep.ownedDeals.filter((d) => d.stage.isWon);
-        const totalWonRevenue = wonDeals.reduce((sum, d) => sum + d.value, 0);
+        const totalWonRevenue = wonDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
 
         return {
           id: rep.id,
@@ -265,7 +266,7 @@ export class AnalyticsController {
         }
         const item = sourceMap.get(s)!;
         item.count += 1;
-        item.totalValue += lead.estimatedValue;
+        item.totalValue += Number(lead.estimatedValue || 0);
         if (lead.status === 'CONVERTED') {
           item.convertedCount += 1;
         }
