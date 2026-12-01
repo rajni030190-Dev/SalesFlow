@@ -37,6 +37,7 @@ const salesTargetFormSchema = z.object({
 describe('Phase D: Frontend Engineering, UI Components & Form Validation Suite', () => {
   let adminToken: string;
   let execToken: string;
+  let execUserId: string;
   let sampleTargetId: string;
 
   beforeAll(async () => {
@@ -53,6 +54,7 @@ describe('Phase D: Frontend Engineering, UI Components & Form Validation Suite',
       .send({ email: 'alex.reed@apexsolutions.com', password: 'SalesFlow2026!' });
     expect(execLogin.status).toBe(200);
     execToken = execLogin.body.data.accessToken;
+    execUserId = execLogin.body.data.user.id;
   });
 
   describe('1. Frontend Zod Form Schema Validation', () => {
@@ -119,7 +121,7 @@ describe('Phase D: Frontend Engineering, UI Components & Form Validation Suite',
         .post('/api/v1/sales-targets')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
-          userId: 'd9db5082-7f12-4692-bd4d-a912986c2d24', // Alex Reed (Sales Executive)
+          userId: execUserId, // Alex Reed (Sales Executive)
           period: 'QUARTERLY',
           revenueTarget: 75000,
           dealCountTarget: 4,
@@ -146,7 +148,7 @@ describe('Phase D: Frontend Engineering, UI Components & Form Validation Suite',
       expect(Array.isArray(res.body.data)).toBe(true);
       // All returned targets should belong to the executive
       res.body.data.forEach((target: any) => {
-        expect(target.userId).toBe('d9db5082-7f12-4692-bd4d-a912986c2d24');
+        expect(target.userId).toBe(execUserId);
       });
     });
 
