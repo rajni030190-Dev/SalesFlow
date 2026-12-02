@@ -1,19 +1,7 @@
 import { Router, Request, Response } from 'express';
-import path from 'path';
-import fs from 'fs';
+import openApiSpec from './openapi.json';
 
 const router = Router();
-
-// Load OpenAPI JSON specification
-const openApiSpecPath = path.resolve(__dirname, 'openapi.json');
-let openApiSpec: any = null;
-
-try {
-  const fileContent = fs.readFileSync(openApiSpecPath, 'utf8');
-  openApiSpec = JSON.parse(fileContent);
-} catch (e) {
-  console.error('Failed to load openapi.json:', e);
-}
 
 // 1. Raw OpenAPI Specification (JSON)
 router.get('/openapi.json', (_req: Request, res: Response) => {
