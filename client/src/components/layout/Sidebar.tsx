@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Settings,
   TrendingUp,
+  Sparkles,
   LogOut,
   X,
 } from 'lucide-react';
@@ -50,6 +51,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
       visible: hasRole(['SUPER_ADMIN', 'COMPANY_ADMIN', 'SALES_MANAGER']),
     },
     { label: 'Reports & Analytics', to: '/reports', icon: BarChart3 },
+    { label: 'SalesMind AI', to: '/salesmind', icon: Sparkles },
     {
       label: 'Audit Compliance',
       to: '/audit-logs',

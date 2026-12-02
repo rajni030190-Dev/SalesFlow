@@ -20,6 +20,7 @@ import analyticsRoutes from './modules/analytics/analytics.routes';
 import notificationRoutes from './modules/notifications/notifications.routes';
 import auditRoutes from './modules/audit/audit.routes';
 import salesTargetRoutes from './modules/salesTargets/salesTargets.routes';
+import aiRoutes from './modules/ai/ai.routes';
 import docsRoutes from './docs/docs.routes';
 
 const app = express();
@@ -119,6 +120,7 @@ const globalApiLimiter = rateLimit({
 });
 
 app.use('/api/v1/auth/login', authLimiter);
+app.use('/api/v1/auth/register', authLimiter);
 app.use('/api/v1', globalApiLimiter);
 
 // 5. Health Check & Reliability Probes
@@ -171,6 +173,7 @@ app.use('/api/v1/analytics', analyticsRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/audit', auditRoutes);
 app.use('/api/v1/sales-targets', salesTargetRoutes);
+app.use('/api/v1/ai', aiRoutes);
 
 // 8. Centralized Error Handling Middleware
 app.use(errorHandler);

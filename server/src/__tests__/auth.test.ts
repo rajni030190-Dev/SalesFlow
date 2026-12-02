@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import app from '../app';
+import { prisma } from '../config/db';
 
 describe('Authentication & Session Management API', () => {
   it('should successfully authenticate Company Admin with valid credentials', async () => {
@@ -53,5 +54,57 @@ describe('Authentication & Session Management API', () => {
 
     expect(meRes.status).toBe(200);
     expect(meRes.body.data.email).toBe('admin@apexsolutions.com');
+  });
+
+  it('should register a new company workspace with default deal stages and isolate tenant data', async () => {
+    const uniqueEmail = `founder-${Date.now()}@testworkspace.com`;
+    const res = await request(app)
+      .post('/api/v1/auth/register')
+      .send({
+        organizationName: 'Test Workspace AI',
+        adminFirstName: 'Priya',
+        adminLastName: 'Sharma',
+        adminEmail: uniqueEmail,
+        password: 'Password123!',
+      });
+
+    expect(res.status).toBe(201);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.accessToken).toBeDefined();
+    expect(res.body.data.user.role).toBe('COMPANY_ADMIN');
+    expect(res.body.data.user.organizationName).toBe('Test Workspace AI');
+
+    const orgId = res.body.data.user.organizationId;
+    const token = res.body.data.accessToken;
+
+    try {
+      // Duplicate email must be rejected
+      const dupRes = await request(app)
+        .post('/api/v1/auth/register')
+        .send({
+          organizationName: 'Another Company',
+          adminFirstName: 'Priya',
+          adminLastName: 'Sharma',
+          adminEmail: uniqueEmail,
+          password: 'Password123!',
+        });
+      expect(dupRes.status).toBe(409);
+      expect(dupRes.body.error.code).toBe('EMAIL_ALREADY_EXISTS');
+
+      // New workspace has default deal stages and zero leads from other tenants
+      const stagesRes = await request(app)
+        .get('/api/v1/deals/stages')
+        .set('Authorization', `Bearer ${token}`);
+      expect(stagesRes.status).toBe(200);
+      expect(stagesRes.body.data.length).toBe(7);
+
+      const leadsRes = await request(app)
+        .get('/api/v1/leads')
+        .set('Authorization', `Bearer ${token}`);
+      expect(leadsRes.status).toBe(200);
+      expect(leadsRes.body.data.length).toBe(0);
+    } finally {
+      await prisma.organization.delete({ where: { id: orgId } });
+    }
   });
 });

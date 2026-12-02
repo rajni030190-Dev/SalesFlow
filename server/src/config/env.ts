@@ -25,4 +25,13 @@ export const env = {
   BREVO_API_KEY: process.env.BREVO_API_KEY || '',
   BREVO_SENDER_EMAIL: process.env.BREVO_SENDER_EMAIL || 'noreply@salesflow.app',
   BREVO_SENDER_NAME: process.env.BREVO_SENDER_NAME || 'SalesFlow CRM',
+  CLOUDFLARE_ACCOUNT_ID: process.env.CLOUDFLARE_ACCOUNT_ID || '',
+  CLOUDFLARE_API_TOKEN: process.env.CLOUDFLARE_API_TOKEN || '',
+  CLOUDFLARE_AI_CHAT_MODEL: process.env.CLOUDFLARE_AI_CHAT_MODEL || '@cf/meta/llama-3.1-8b-instruct',
+  CLOUDFLARE_AI_EMBED_MODEL: process.env.CLOUDFLARE_AI_EMBED_MODEL || '@cf/baai/bge-base-en-v1.5',
+  OLLAMA_BASE_URL: process.env.OLLAMA_BASE_URL || '',
+  OLLAMA_CHAT_MODEL: process.env.OLLAMA_CHAT_MODEL || 'llama3.2',
+  OLLAMA_EMBED_MODEL: process.env.OLLAMA_EMBED_MODEL || 'nomic-embed-text',
+  AI_DAILY_USER_LIMIT: parseInt(process.env.AI_DAILY_USER_LIMIT || '30', 10),
+  AI_DAILY_ORG_LIMIT: parseInt(process.env.AI_DAILY_ORG_LIMIT || '100', 10),
 };

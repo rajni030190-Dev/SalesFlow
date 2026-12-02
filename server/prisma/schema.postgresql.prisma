@@ -91,6 +91,7 @@ model Organization {
   notifications Notification[]
   auditLogs     AuditLog[]
   documents     OrganizationDocument[]
+  aiUsageLogs   AiUsageLog[]
 
   @@map("organizations")
 }
@@ -122,6 +123,7 @@ model User {
   notifications  Notification[]
   auditLogs      AuditLog[]
   uploadedDocs   OrganizationDocument[]
+  aiUsageLogs    AiUsageLog[]
 
   @@index([organizationId])
   @@index([organizationId, role])
@@ -486,4 +488,22 @@ model DocumentChunk {
   @@index([organizationId])
   @@index([documentId])
   @@map("document_chunks")
+}
+
+model AiUsageLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  userId         String   @db.Uuid
+  action         String   @db.VarChar(30)
+  model          String   @db.VarChar(120)
+  neuronsUsed    Int      @default(0)
+  dateKey        String   @db.VarChar(10)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, dateKey])
+  @@index([userId, dateKey])
+  @@map("ai_usage_logs")
 }

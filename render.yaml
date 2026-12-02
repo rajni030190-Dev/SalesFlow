@@ -29,3 +29,15 @@ services:
         sync: false
       - key: BREVO_SENDER_NAME
         value: SalesFlow CRM
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: CLOUDFLARE_AI_CHAT_MODEL
+        value: "@cf/meta/llama-3.1-8b-instruct"
+      - key: CLOUDFLARE_AI_EMBED_MODEL
+        value: "@cf/baai/bge-base-en-v1.5"
+      - key: AI_DAILY_USER_LIMIT
+        value: "30"
+      - key: AI_DAILY_ORG_LIMIT
+        value: "100"

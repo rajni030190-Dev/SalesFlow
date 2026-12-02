@@ -59,4 +59,8 @@ export const queryKeys = {
     all: ['audit'] as const,
     list: (params: Record<string, any> = {}) => ['audit', 'list', params] as const,
   },
+  ai: {
+    status: ['ai', 'status'] as const,
+    documents: ['ai', 'documents'] as const,
+  },
 };

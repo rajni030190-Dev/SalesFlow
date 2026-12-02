@@ -27,6 +27,13 @@ interface AuthContextType {
   isLoading: boolean;
   sessionExpired: boolean;
   login: (email: string, password: string) => Promise<void>;
+  registerWorkspace: (payload: {
+    organizationName: string;
+    adminFirstName: string;
+    adminLastName: string;
+    adminEmail: string;
+    password: string;
+  }) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   hasRole: (roles: string[]) => boolean;
@@ -145,6 +152,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [queryClient]
   );
 
+  const registerWorkspace = useCallback(
+    async (payload: {
+      organizationName: string;
+      adminFirstName: string;
+      adminLastName: string;
+      adminEmail: string;
+      password: string;
+    }) => {
+      queryClient.clear();
+      clearLegacyStorage();
+
+      const res = await api.post('/auth/register', payload);
+      if (res.data?.success && res.data?.data) {
+        const { accessToken, user: userData } = res.data.data;
+        setAccessToken(accessToken);
+        localStorage.setItem(AUTH_FLAG_KEY, '1');
+        setSessionExpired(false);
+        setUser(userData);
+      }
+    },
+    [queryClient]
+  );
+
   const logout = useCallback(async () => {
     try {
       await api.post('/auth/logout');
@@ -165,7 +195,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   return (
     <AuthContext.Provider
-      value={{ user, isLoading, sessionExpired, login, logout, refreshUser, hasRole }}
+      value={{ user, isLoading, sessionExpired, login, registerWorkspace, logout, refreshUser, hasRole }}
     >
       {children}
     </AuthContext.Provider>

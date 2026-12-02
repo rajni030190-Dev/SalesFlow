@@ -5,6 +5,7 @@ import { AppShell } from '../components/layout/AppShell';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 
 const LoginPage = lazy(() => import('../pages/auth/LoginPage').then((m) => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() => import('../pages/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })));
 const DashboardPage = lazy(() =>
   import('../pages/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage }))
 );
@@ -35,6 +36,9 @@ const OrganizationSettingsPage = lazy(() =>
   import('../pages/settings/OrganizationSettingsPage').then((m) => ({
     default: m.OrganizationSettingsPage,
   }))
+);
+const SalesMindPage = lazy(() =>
+  import('../pages/ai/SalesMindPage').then((m) => ({ default: m.SalesMindPage }))
 );
 
 const PageLoadingFallback: React.FC = () => (
@@ -83,6 +87,7 @@ export const AppRoutes: React.FC = () => {
       <Suspense fallback={<PageLoadingFallback />}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
 
           <Route
             path="/"
@@ -109,6 +114,7 @@ export const AppRoutes: React.FC = () => {
               }
             />
             <Route path="reports" element={<ReportsPage />} />
+            <Route path="salesmind" element={<SalesMindPage />} />
             <Route
               path="audit-logs"
               element={

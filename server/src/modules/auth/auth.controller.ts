@@ -291,4 +291,144 @@ export class AuthController {
       next(error);
     }
   }
+
+  static async register(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { organizationName, adminFirstName, adminLastName, adminEmail, password } = req.body;
+      const normalizedEmail = String(adminEmail).trim().toLowerCase();
+      const trimmedOrgName = String(organizationName).trim();
+
+      const existingUser = await prisma.user.findUnique({
+        where: { email: normalizedEmail },
+      });
+
+      if (existingUser) {
+        throw new AppError('An account with this email already exists', 409, 'EMAIL_ALREADY_EXISTS');
+      }
+
+      const baseSlug = trimmedOrgName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 40) || 'workspace';
+      const uniqueSuffix = Math.random().toString(36).slice(2, 7);
+      const slug = `${baseSlug}-${uniqueSuffix}`;
+
+      const passwordHash = await hashPassword(password);
+
+      const defaultStages = [
+        { name: 'New', displayOrder: 1, defaultProbability: 10, isWon: false, isLost: false },
+        { name: 'Contacted', displayOrder: 2, defaultProbability: 25, isWon: false, isLost: false },
+        { name: 'Qualified', displayOrder: 3, defaultProbability: 50, isWon: false, isLost: false },
+        { name: 'Proposal', displayOrder: 4, defaultProbability: 70, isWon: false, isLost: false },
+        { name: 'Negotiation', displayOrder: 5, defaultProbability: 85, isWon: false, isLost: false },
+        { name: 'Won', displayOrder: 6, defaultProbability: 100, isWon: true, isLost: false },
+        { name: 'Lost', displayOrder: 7, defaultProbability: 0, isWon: false, isLost: true },
+      ];
+
+      const { organization, user } = await prisma.$transaction(async (tx) => {
+        const createdOrg = await tx.organization.create({
+          data: {
+            name: trimmedOrgName,
+            slug,
+            billingTier: 'FREE',
+            currency: 'USD',
+            isActive: true,
+          },
+        });
+
+        for (const stage of defaultStages) {
+          await tx.dealStage.create({
+            data: {
+              organizationId: createdOrg.id,
+              ...stage,
+            },
+          });
+        }
+
+        const createdUser = await tx.user.create({
+          data: {
+            organizationId: createdOrg.id,
+            email: normalizedEmail,
+            passwordHash,
+            firstName: String(adminFirstName).trim(),
+            lastName: String(adminLastName).trim(),
+            role: 'COMPANY_ADMIN',
+            isActive: true,
+            lastLoginAt: new Date(),
+          },
+        });
+
+        return { organization: createdOrg, user: createdUser };
+      });
+
+      const accessToken = generateAccessToken({
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+        organizationId: user.organizationId,
+        teamId: user.teamId,
+      });
+
+      const refreshToken = generateRefreshToken({ userId: user.id });
+      const refreshTokenHash = hashToken(refreshToken);
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 7);
+
+      await prisma.refreshToken.create({
+        data: {
+          userId: user.id,
+          tokenHash: refreshTokenHash,
+          expiresAt,
+          ipAddress: req.ip || 'unknown',
+          userAgent: req.headers['user-agent'] || 'unknown',
+        },
+      });
+
+      res.cookie('refreshToken', refreshToken, REFRESH_COOKIE_OPTIONS);
+
+      await prisma.auditLog.create({
+        data: {
+          organizationId: organization.id,
+          userId: user.id,
+          action: 'REGISTER_WORKSPACE',
+          entityType: 'ORGANIZATION',
+          entityId: organization.id,
+          newValues: JSON.stringify({ organizationName: organization.name, adminEmail: user.email }),
+          ipAddress: req.ip || 'unknown',
+          userAgent: req.headers['user-agent'] || 'unknown',
+        },
+      });
+
+      void sendTransactionalEmail({
+        toEmail: user.email,
+        toName: `${user.firstName} ${user.lastName}`,
+        subject: `Welcome to SalesFlow CRM – ${organization.name}`,
+        htmlContent: `<p>Hello ${user.firstName},</p><p>Your workspace <strong>${organization.name}</strong> is ready on SalesFlow CRM.</p>`,
+        textContent: `Hello ${user.firstName}, your workspace ${organization.name} is ready on SalesFlow CRM.`,
+      });
+
+      return sendSuccess({
+        res,
+        statusCode: 201,
+        data: {
+          accessToken,
+          refreshToken,
+          user: {
+            id: user.id,
+            email: user.email,
+            firstName: user.firstName,
+            lastName: user.lastName,
+            role: user.role,
+            organizationId: user.organizationId,
+            organizationName: organization.name,
+            teamId: user.teamId,
+          },
+        },
+        message: 'Workspace registered successfully',
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
 }

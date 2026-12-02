@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TrendingUp, ShieldAlert, CheckCircle2, Eye, EyeOff, Clock } from 'lucide-react';
@@ -125,6 +125,13 @@ export const LoginPage: React.FC = () => {
               Sign In to SalesFlow
             </Button>
           </form>
+
+          <p className="mt-4 text-center text-xs text-slate-400">
+            New to SalesFlow?{' '}
+            <Link to="/register" className="font-semibold text-indigo-400 hover:text-indigo-300">
+              Create a free workspace
+            </Link>
+          </p>
 
           {/* Quick Demo Role Selectors */}
           <div className="mt-6 pt-6 border-t border-slate-800">
