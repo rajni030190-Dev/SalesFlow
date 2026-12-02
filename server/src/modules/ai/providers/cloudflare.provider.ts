@@ -1,4 +1,5 @@
 import { AppError } from '../../../middleware/errorHandler';
+import { logger } from '../../../utils/logger';
 import {
   ChatCompletionOptions,
   ChatCompletionResult,
@@ -10,13 +11,18 @@ const REQUEST_TIMEOUT_MS = 20_000;
 
 export class CloudflareAIProvider implements IAIProvider {
   readonly providerName = 'cloudflare' as const;
+  private readonly accountId: string;
+  private readonly apiToken: string;
 
   constructor(
-    private readonly accountId: string,
-    private readonly apiToken: string,
+    accountId: string,
+    apiToken: string,
     public readonly chatModel: string,
     public readonly embedModel: string
-  ) {}
+  ) {
+    this.accountId = accountId.trim();
+    this.apiToken = apiToken.trim();
+  }
 
   private async runModel<T>(model: string, body: Record<string, unknown>): Promise<T> {
     const controller = new AbortController();
@@ -66,7 +72,9 @@ export class CloudflareAIProvider implements IAIProvider {
       if (err instanceof Error && err.name === 'AbortError') {
         throw new AppError('AI request timed out. Please try a shorter prompt.', 504, 'AI_TIMEOUT');
       }
-      throw new AppError('Failed to reach Cloudflare Workers AI service.', 502, 'AI_PROVIDER_ERROR');
+      const errDetail = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+      logger.error('Cloudflare Workers AI fetch failed', { model, errDetail });
+      throw new AppError(`Failed to reach Cloudflare Workers AI service (${errDetail}).`, 502, 'AI_PROVIDER_ERROR');
     } finally {
       clearTimeout(timeoutId);
     }
