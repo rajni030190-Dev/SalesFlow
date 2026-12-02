@@ -74,7 +74,18 @@ export class CloudflareAIProvider implements IAIProvider {
       }
       const errDetail = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
       logger.error('Cloudflare Workers AI fetch failed', { model, errDetail });
-      throw new AppError('Failed to reach Cloudflare Workers AI service.', 502, 'AI_PROVIDER_ERROR');
+      if (errDetail.includes('Headers.append') || errDetail.includes('Invalid header value')) {
+        throw new AppError(
+          'Invalid CLOUDFLARE_API_TOKEN format on server. Ensure only the raw token string is set.',
+          502,
+          'AI_CONFIG_FORMAT_ERROR'
+        );
+      }
+      throw new AppError(
+        `Failed to reach Cloudflare Workers AI service (${err instanceof Error ? err.name : 'Error'}).`,
+        502,
+        'AI_PROVIDER_ERROR'
+      );
     } finally {
       clearTimeout(timeoutId);
     }
