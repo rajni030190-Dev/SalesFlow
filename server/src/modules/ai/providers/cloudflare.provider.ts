@@ -74,7 +74,7 @@ export class CloudflareAIProvider implements IAIProvider {
       }
       const errDetail = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
       logger.error('Cloudflare Workers AI fetch failed', { model, errDetail });
-      throw new AppError(`Failed to reach Cloudflare Workers AI service (${errDetail}).`, 502, 'AI_PROVIDER_ERROR');
+      throw new AppError('Failed to reach Cloudflare Workers AI service.', 502, 'AI_PROVIDER_ERROR');
     } finally {
       clearTimeout(timeoutId);
     }
