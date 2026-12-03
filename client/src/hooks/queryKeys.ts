@@ -62,5 +62,7 @@ export const queryKeys = {
   ai: {
     status: ['ai', 'status'] as const,
     documents: ['ai', 'documents'] as const,
+    followUps: ['ai', 'intelligence', 'follow-ups'] as const,
+    recommendations: ['ai', 'intelligence', 'recommendations'] as const,
   },
 };

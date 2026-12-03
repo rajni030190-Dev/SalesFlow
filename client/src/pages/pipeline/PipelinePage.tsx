@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, CheckCircle2, XCircle, Pencil } from 'lucide-react';
+import { Plus, CheckCircle2, XCircle, Pencil, Mail } from 'lucide-react';
 import { useKanban, useDealMutations } from '../../hooks/useDeals';
 import { useDealProbabilities } from '../../hooks/useSalesMindAI';
+import { FollowUpDraftModal, FollowUpTarget } from '../../components/ai/FollowUpDraftModal';
 import { useCustomers } from '../../hooks/useCustomers';
 import {
   dealFormSchema,
@@ -36,6 +37,7 @@ export const PipelinePage: React.FC = () => {
   const [draggedDealId, setDraggedDealId] = useState<string | null>(null);
   const [isNewDealOpen, setIsNewDealOpen] = useState(false);
   const [editingDeal, setEditingDeal] = useState<any>(null);
+  const [draftTarget, setDraftTarget] = useState<FollowUpTarget | null>(null);
   const [closingDeal, setClosingDeal] = useState<{
     id: string;
     isWon: boolean;
@@ -277,15 +279,34 @@ export const PipelinePage: React.FC = () => {
                             <p className="text-xs font-bold text-slate-900 leading-snug">
                               {deal.title}
                             </p>
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(deal)}
-                              title="Edit Deal"
-                              aria-label={`Edit deal ${deal.title}`}
-                              className="p-1 text-slate-400 hover:text-indigo-600 rounded hover:bg-slate-100 transition-colors shrink-0 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                            >
-                              <Pencil className="w-3 h-3" aria-hidden="true" />
-                            </button>
+                            <div className="flex items-center gap-1 shrink-0">
+                              {!isClosed && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDraftTarget({
+                                      targetType: 'DEAL',
+                                      targetId: deal.id,
+                                      label: deal.title,
+                                    })
+                                  }
+                                  title="Draft Follow-up Email"
+                                  aria-label={`Draft follow-up email for ${deal.title}`}
+                                  className="p-1 text-slate-400 hover:text-indigo-600 rounded hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                >
+                                  <Mail className="w-3 h-3" aria-hidden="true" />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(deal)}
+                                title="Edit Deal"
+                                aria-label={`Edit deal ${deal.title}`}
+                                className="p-1 text-slate-400 hover:text-indigo-600 rounded hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                              >
+                                <Pencil className="w-3 h-3" aria-hidden="true" />
+                              </button>
+                            </div>
                           </div>
 
                           <div className="flex items-center justify-between text-[11px]">
@@ -543,6 +564,8 @@ export const PipelinePage: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      <FollowUpDraftModal target={draftTarget} onClose={() => setDraftTarget(null)} />
     </div>
   );
 };

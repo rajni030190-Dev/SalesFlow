@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useLeads, useLeadMutations } from '../../hooks/useLeads';
 import { useLeadScores } from '../../hooks/useSalesMindAI';
+import { FollowUpDraftModal, FollowUpTarget } from '../../components/ai/FollowUpDraftModal';
 import { useUsers } from '../../hooks/useUsers';
 import {
   leadFormSchema,
@@ -69,6 +70,7 @@ export const LeadsPage: React.FC = () => {
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingLead, setEditingLead] = useState<any>(null);
+  const [draftTarget, setDraftTarget] = useState<FollowUpTarget | null>(null);
   const [isConvertOpen, setIsConvertOpen] = useState(false);
   const [selectedLead, setSelectedLead] = useState<any>(null);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
@@ -334,6 +336,22 @@ export const LeadsPage: React.FC = () => {
         <div className="flex items-center justify-end gap-1.5">
           {row.status !== 'CONVERTED' && (
             <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setDraftTarget({
+                    targetType: 'LEAD',
+                    targetId: row.id,
+                    label: `${row.firstName} ${row.lastName}`,
+                  })
+                }
+                className="h-7 text-[11px] px-2 text-indigo-600"
+                aria-label={`Draft follow-up email for ${row.firstName} ${row.lastName}`}
+              >
+                <Mail className="w-3 h-3 mr-1" aria-hidden="true" />
+                Draft
+              </Button>
               <Button
                 variant="ghost"
                 size="sm"
@@ -679,6 +697,8 @@ export const LeadsPage: React.FC = () => {
         variant="danger"
         isLoading={deleteLead.isPending}
       />
+
+      <FollowUpDraftModal target={draftTarget} onClose={() => setDraftTarget(null)} />
     </div>
   );
 };

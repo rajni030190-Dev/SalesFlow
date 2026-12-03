@@ -37,6 +37,7 @@ model Organization {
   documents     OrganizationDocument[]
   aiUsageLogs   AiUsageLog[]
   invitations   UserInvitation[]
+  aiDismissals  AiRecommendationDismissal[]
 
   @@map("organizations")
 }
@@ -70,6 +71,7 @@ model User {
   uploadedDocs    OrganizationDocument[]
   aiUsageLogs     AiUsageLog[]
   sentInvitations UserInvitation[] @relation("InvitedByUser")
+  aiDismissals    AiRecommendationDismissal[]
 
   @@index([organizationId])
   @@index([organizationId, role])
@@ -409,6 +411,8 @@ model OrganizationDocument {
   title          String
   fileType       String
   fileUrl        String
+  category       String   @default("GENERAL") // PLAYBOOK, PRODUCT, FAQ, PRICING, POLICY, GENERAL
+  accessLevel    String   @default("ALL")     // ALL, MANAGERS_ONLY
   status         String   @default("PROCESSED") // PROCESSING, PROCESSED, FAILED
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -477,4 +481,21 @@ model UserInvitation {
   @@index([organizationId, email])
   @@index([expiresAt])
   @@map("user_invitations")
+}
+
+model AiRecommendationDismissal {
+  id             String   @id @default(uuid())
+  organizationId String
+  userId         String
+  actionKey      String
+  entityType     String   // LEAD, DEAL
+  entityId       String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId, actionKey])
+  @@index([organizationId, userId])
+  @@map("ai_recommendation_dismissals")
 }

@@ -8,6 +8,23 @@ const MAX_DOCS_PER_ORG = 20;
 const MAX_CHUNKS_PER_DOC = 40;
 const CHUNK_SIZE = 700;
 const CHUNK_OVERLAP = 100;
+const DEFAULT_MIN_SCORE_HIGH_DIM = 0.32;
+
+export type DocumentCategory = 'PLAYBOOK' | 'PRODUCT' | 'FAQ' | 'PRICING' | 'POLICY' | 'GENERAL';
+export type DocumentAccessLevel = 'ALL' | 'MANAGERS_ONLY';
+
+export function canAccessDocumentLevel(role: string, accessLevel: string): boolean {
+  if (accessLevel === 'MANAGERS_ONLY') {
+    return role === 'SUPER_ADMIN' || role === 'COMPANY_ADMIN' || role === 'SALES_MANAGER';
+  }
+  return true;
+}
+
+export function buildExcerpt(content: string, maxLen = 220): string {
+  const clean = content.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  return `${clean.slice(0, maxLen - 1).trimEnd()}…`;
+}
 
 export function sanitizeDocumentText(raw: string): string {
   return raw
@@ -56,8 +73,12 @@ export async function ingestOrganizationDocument(params: {
   uploadedById: string;
   title: string;
   fileType: string;
+  category?: DocumentCategory;
+  accessLevel?: DocumentAccessLevel;
   content: string;
 }) {
+  const category = params.category ?? 'GENERAL';
+  const accessLevel = params.accessLevel ?? 'ALL';
   const existingCount = await prisma.organizationDocument.count({
     where: { organizationId: params.organizationId },
   });
@@ -100,6 +121,8 @@ export async function ingestOrganizationDocument(params: {
         title: params.title,
         fileType: params.fileType,
         fileUrl: `inline://${params.fileType.toLowerCase()}`,
+        category,
+        accessLevel,
         status: 'PROCESSED',
       },
     });
@@ -113,7 +136,7 @@ export async function ingestOrganizationDocument(params: {
           chunkIndex: i,
           content: chunks[i],
           embedding: JSON.stringify(vec),
-          metadata: JSON.stringify({ title: params.title, chunkIndex: i }),
+          metadata: JSON.stringify({ title: params.title, category, accessLevel, chunkIndex: i }),
         },
       });
     }
@@ -149,6 +172,8 @@ export async function ingestOrganizationDocument(params: {
     id: createdDoc.id,
     title: createdDoc.title,
     fileType: createdDoc.fileType,
+    category: createdDoc.category,
+    accessLevel: createdDoc.accessLevel,
     status: createdDoc.status,
     chunkCount: chunks.length,
     createdAt: createdDoc.createdAt,
@@ -158,20 +183,30 @@ export async function ingestOrganizationDocument(params: {
 export interface RetrievedChunk {
   documentId: string;
   title: string;
+  category: string;
+  chunkIndex: number;
   content: string;
+  excerpt: string;
   score: number;
 }
 
 export async function retrieveRelevantChunks(params: {
   organizationId: string;
   userId?: string;
+  role?: string;
   query: string;
   topK?: number;
+  minScore?: number;
 }): Promise<RetrievedChunk[]> {
-  const topK = params.topK ?? 4;
+  const topK = params.topK ?? 5;
+  const allowManagersOnly = !params.role || canAccessDocumentLevel(params.role, 'MANAGERS_ONLY');
+  const allowedLevels = allowManagersOnly ? ['ALL', 'MANAGERS_ONLY'] : ['ALL'];
 
   const docCount = await prisma.organizationDocument.count({
-    where: { organizationId: params.organizationId },
+    where: {
+      organizationId: params.organizationId,
+      accessLevel: { in: allowedLevels },
+    },
   });
   if (docCount === 0) return [];
 
@@ -204,30 +239,49 @@ export async function retrieveRelevantChunks(params: {
     return [];
   }
 
+  const minScore =
+    params.minScore ?? (queryVec.length >= 16 ? DEFAULT_MIN_SCORE_HIGH_DIM : 0.01);
+
   // Attempt native pgvector HNSW query on PostgreSQL
   if (!env.DATABASE_URL.startsWith('file:') && queryVec.length === 768) {
     try {
       const vecLiteral = `[${queryVec.join(',')}]`;
       const rows = await prisma.$queryRawUnsafe<
-        Array<{ documentId: string; title: string; content: string; score: number }>
+        Array<{
+          documentId: string;
+          title: string;
+          category: string;
+          chunkIndex: number;
+          content: string;
+          score: number;
+        }>
       >(
-        `SELECT dc."documentId", od.title, dc.content, 1 - (dc.embedding_vec <=> $1::vector(768)) AS score
+        `SELECT dc."documentId", od.title, od.category, dc."chunkIndex", dc.content,
+                1 - (dc.embedding_vec <=> $1::vector(768)) AS score
          FROM document_chunks dc
          JOIN organization_documents od ON od.id = dc."documentId"
-         WHERE dc."organizationId" = $2::uuid AND dc.embedding_vec IS NOT NULL
+         WHERE dc."organizationId" = $2::uuid
+           AND dc.embedding_vec IS NOT NULL
+           AND ($4::boolean OR od."accessLevel" = 'ALL')
          ORDER BY dc.embedding_vec <=> $1::vector(768)
          LIMIT $3`,
         vecLiteral,
         params.organizationId,
-        topK
+        topK,
+        allowManagersOnly
       );
       if (rows.length > 0) {
-        return rows.map((r) => ({
-          documentId: r.documentId,
-          title: r.title,
-          content: r.content,
-          score: Number(r.score.toFixed(4)),
-        }));
+        return rows
+          .filter((r) => Number(r.score) >= minScore)
+          .map((r) => ({
+            documentId: r.documentId,
+            title: r.title,
+            category: r.category || 'GENERAL',
+            chunkIndex: r.chunkIndex,
+            content: r.content,
+            excerpt: buildExcerpt(r.content),
+            score: Number(Number(r.score).toFixed(4)),
+          }));
       }
     } catch {
       // Fall back to in-process cosine similarity
@@ -236,12 +290,16 @@ export async function retrieveRelevantChunks(params: {
 
   // SQLite / fallback tenant-scoped cosine similarity (covers up to 20 docs * 40 chunks = 800)
   const chunks = await prisma.documentChunk.findMany({
-    where: { organizationId: params.organizationId },
+    where: {
+      organizationId: params.organizationId,
+      document: { accessLevel: { in: allowedLevels } },
+    },
     select: {
       documentId: true,
+      chunkIndex: true,
       content: true,
       embedding: true,
-      document: { select: { title: true } },
+      document: { select: { title: true, category: true } },
     },
     take: 800,
   });
@@ -252,12 +310,17 @@ export async function retrieveRelevantChunks(params: {
     try {
       const vec = JSON.parse(chunk.embedding) as number[];
       const score = cosineSimilarity(queryVec, vec);
-      scored.push({
-        documentId: chunk.documentId,
-        title: chunk.document.title,
-        content: chunk.content,
-        score: Number(score.toFixed(4)),
-      });
+      if (score >= minScore) {
+        scored.push({
+          documentId: chunk.documentId,
+          title: chunk.document.title,
+          category: chunk.document.category || 'GENERAL',
+          chunkIndex: chunk.chunkIndex,
+          content: chunk.content,
+          excerpt: buildExcerpt(chunk.content),
+          score: Number(score.toFixed(4)),
+        });
+      }
     } catch {
       // Skip malformed chunk embedding
     }

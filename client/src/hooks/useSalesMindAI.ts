@@ -18,14 +18,27 @@ export interface AiDocumentItem {
   id: string;
   title: string;
   fileType: string;
+  category?: string;
+  accessLevel?: string;
   status: string;
   createdAt: string;
   _count?: { chunks: number };
 }
 
+export interface SalesMindSourceItem {
+  index?: number;
+  documentId: string;
+  title: string;
+  category?: string;
+  chunkIndex?: number;
+  score: number;
+  excerpt?: string;
+}
+
 export interface SalesMindChatResponse {
   answer: string;
-  sources: Array<{ documentId: string; title: string; score: number }>;
+  ragStatus?: 'MATCHED' | 'NO_RELEVANT_DOCS' | 'DISABLED';
+  sources: SalesMindSourceItem[];
   toolsUsed: string[];
   analytics?: Array<{ label: string; value: string }>;
   model: string;
@@ -56,7 +69,13 @@ export function useAiDocuments() {
 export function useIngestAiDocument() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (payload: { title: string; fileType: 'TXT' | 'MD' | 'CSV'; content: string }) => {
+    mutationFn: async (payload: {
+      title: string;
+      fileType: 'TXT' | 'MD' | 'CSV';
+      category?: string;
+      accessLevel?: 'ALL' | 'MANAGERS_ONLY';
+      content: string;
+    }) => {
       const res = await api.post('/ai/documents', payload);
       return res.data.data;
     },
@@ -180,5 +199,138 @@ export function useSalesForecast(
     },
     enabled,
     retry: false,
+  });
+}
+
+export interface SmartFollowUpItem {
+  leadId: string;
+  name: string;
+  companyName: string | null;
+  email: string;
+  status: string;
+  priority: string;
+  aiScore: number;
+  urgency: 'CRITICAL' | 'HIGH' | 'MEDIUM';
+  overdueCount: number;
+  daysSinceLastTouch: number;
+  recommendedAction: string;
+  suggestedFollowUpDate: string;
+  reasons: string[];
+}
+
+export interface RecommendedNextAction {
+  actionKey: string;
+  entityType: 'LEAD' | 'DEAL';
+  entityId: string;
+  entityName: string;
+  subtitle: string;
+  priority: 'HIGH' | 'MEDIUM';
+  ruleCode: string;
+  actionTitle: string;
+  reasoning: string;
+  suggestedDate: string;
+  value: number;
+}
+
+export interface FollowUpDraftResponse {
+  targetType: 'LEAD' | 'DEAL';
+  targetId: string;
+  toEmail: string;
+  toName: string;
+  purpose: string;
+  tone: string;
+  subject: string;
+  bodyText: string;
+  requiresApproval: boolean;
+  disclaimer: string;
+  quota: AiQuotaStatus;
+}
+
+export function useSmartFollowUps(enabled = true) {
+  return useQuery<SmartFollowUpItem[]>({
+    queryKey: queryKeys.ai.followUps,
+    queryFn: async () => {
+      const res = await api.get('/ai/intelligence/follow-ups');
+      return (res.data?.data || []) as SmartFollowUpItem[];
+    },
+    enabled,
+    retry: false,
+  });
+}
+
+export function useRecommendedActions(enabled = true) {
+  return useQuery<RecommendedNextAction[]>({
+    queryKey: queryKeys.ai.recommendations,
+    queryFn: async () => {
+      const res = await api.get('/ai/intelligence/recommendations');
+      return (res.data?.data || []) as RecommendedNextAction[];
+    },
+    enabled,
+    retry: false,
+  });
+}
+
+export function useDismissRecommendation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: { actionKey: string; entityType: 'LEAD' | 'DEAL'; entityId: string }) => {
+      await api.post('/ai/recommendations/dismiss', payload);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.ai.recommendations });
+    },
+  });
+}
+
+export function useGenerateFollowUpDraft() {
+  const queryClient = useQueryClient();
+  return useMutation<
+    FollowUpDraftResponse,
+    unknown,
+    {
+      targetType: 'LEAD' | 'DEAL';
+      targetId: string;
+      purpose: 'FIRST_CONTACT' | 'POST_MEETING' | 'PROPOSAL_FOLLOWUP' | 'RE_ENGAGEMENT';
+      tone?: 'PROFESSIONAL' | 'FRIENDLY' | 'CONCISE';
+      customInstructions?: string;
+      includeDocs?: boolean;
+    }
+  >({
+    mutationFn: async (payload) => {
+      const res = await api.post('/ai/follow-ups/draft', payload);
+      return res.data.data as FollowUpDraftResponse;
+    },
+    onSuccess: (data) => {
+      if (data?.quota) {
+        queryClient.setQueryData(queryKeys.ai.status, data.quota);
+      }
+    },
+  });
+}
+
+export function useApproveAndSendFollowUp() {
+  const queryClient = useQueryClient();
+  return useMutation<
+    { sent: boolean; skipped: boolean; messageId: string | null },
+    unknown,
+    {
+      targetType: 'LEAD' | 'DEAL';
+      targetId: string;
+      toEmail: string;
+      toName?: string;
+      subject: string;
+      bodyText: string;
+      approved: true;
+    }
+  >({
+    mutationFn: async (payload) => {
+      const res = await api.post('/ai/follow-ups/send', payload);
+      return res.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.ai.followUps });
+      queryClient.invalidateQueries({ queryKey: queryKeys.ai.recommendations });
+      queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
+    },
   });
 }

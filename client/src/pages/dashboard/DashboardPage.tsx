@@ -29,6 +29,7 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { OnboardingChecklist } from '../../components/dashboard/OnboardingChecklist';
 import { SalesForecastCard } from '../../components/dashboard/SalesForecastCard';
+import { SmartFollowUpsCard } from '../../components/dashboard/SmartFollowUpsCard';
 import { useAuth } from '../../context/AuthContext';
 
 export const DashboardPage: React.FC = () => {
@@ -161,6 +162,9 @@ export const DashboardPage: React.FC = () => {
 
       {/* AI Sales Forecast */}
       <SalesForecastCard />
+
+      {/* AI Sales Assistant: Smart Follow-ups & Recommended Next Actions */}
+      <SmartFollowUpsCard />
 
       {/* Revenue Trajectory & Lead Funnel Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

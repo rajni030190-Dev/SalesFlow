@@ -97,6 +97,7 @@ model Organization {
   documents     OrganizationDocument[]
   aiUsageLogs   AiUsageLog[]
   invitations   UserInvitation[]
+  aiDismissals  AiRecommendationDismissal[]
 
   @@map("organizations")
 }
@@ -130,6 +131,7 @@ model User {
   uploadedDocs    OrganizationDocument[]
   aiUsageLogs     AiUsageLog[]
   sentInvitations UserInvitation[] @relation("InvitedByUser")
+  aiDismissals    AiRecommendationDismissal[]
 
   @@index([organizationId])
   @@index([organizationId, role])
@@ -468,6 +470,8 @@ model OrganizationDocument {
   title          String   @db.VarChar(255)
   fileType       String   @db.VarChar(50)
   fileUrl        String   @db.Text
+  category       String   @default("GENERAL") @db.VarChar(40)
+  accessLevel    String   @default("ALL") @db.VarChar(30)
   status         String   @default("PROCESSED") @db.VarChar(50)
   createdAt      DateTime @default(now()) @db.Timestamptz(6)
   updatedAt      DateTime @updatedAt @db.Timestamptz(6)
@@ -536,4 +540,21 @@ model UserInvitation {
   @@index([organizationId, email])
   @@index([expiresAt])
   @@map("user_invitations")
+}
+
+model AiRecommendationDismissal {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  userId         String   @db.Uuid
+  actionKey      String   @db.VarChar(180)
+  entityType     String   @db.VarChar(20)
+  entityId       String   @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId, actionKey])
+  @@index([organizationId, userId])
+  @@map("ai_recommendation_dismissals")
 }

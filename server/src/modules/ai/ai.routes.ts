@@ -4,7 +4,14 @@ import { authenticate } from '../../middleware/authenticate';
 import { authorize } from '../../middleware/authorize';
 import { tenantContext } from '../../middleware/tenantContext';
 import { validate } from '../../middleware/validate';
-import { aiChatSchema, documentIdParamSchema, ingestDocumentSchema } from '../../schemas/ai.schema';
+import {
+  aiChatSchema,
+  dismissRecommendationSchema,
+  documentIdParamSchema,
+  followUpDraftSchema,
+  followUpSendSchema,
+  ingestDocumentSchema,
+} from '../../schemas/ai.schema';
 import { AiController } from './ai.controller';
 
 const router = Router();
@@ -35,9 +42,16 @@ router.post('/documents', authorize(KB_ADMIN_ROLES), aiRateLimiter, validate(ing
 router.delete('/documents/:id', authorize(KB_ADMIN_ROLES), validate(documentIdParamSchema), AiController.deleteDocument);
 router.post('/chat', aiRateLimiter, validate(aiChatSchema), AiController.chat);
 
-// Deterministic AI Sales Intelligence (0 AI quota consumed)
+// Deterministic AI Sales Intelligence & Assistant (0 AI quota consumed)
 router.get('/intelligence/leads', AiController.leadScores);
 router.get('/intelligence/deals', AiController.dealProbabilities);
 router.get('/intelligence/forecast', AiController.salesForecast);
+router.get('/intelligence/follow-ups', AiController.smartFollowUps);
+router.get('/intelligence/recommendations', AiController.recommendedActions);
+router.post('/recommendations/dismiss', validate(dismissRecommendationSchema), AiController.dismissRecommendation);
+
+// AI Follow-up Email Draft (consumes AI quota) & Explicit Approval Send (0 AI quota)
+router.post('/follow-ups/draft', aiRateLimiter, validate(followUpDraftSchema), AiController.draftFollowUpEmail);
+router.post('/follow-ups/send', validate(followUpSendSchema), AiController.sendFollowUpEmail);
 
 export default router;

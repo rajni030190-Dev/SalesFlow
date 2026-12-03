@@ -10,6 +10,7 @@ import { RegisterPage } from '../pages/auth/RegisterPage';
 import { SalesMindPage } from '../pages/ai/SalesMindPage';
 import { OnboardingChecklist } from '../components/dashboard/OnboardingChecklist';
 import { SalesForecastCard } from '../components/dashboard/SalesForecastCard';
+import { FollowUpDraftModal } from '../components/ai/FollowUpDraftModal';
 import api, { setAccessToken } from '../lib/api';
 
 vi.mock('../lib/api', async () => {
@@ -168,7 +169,7 @@ describe('RegisterPage & SalesMindPage (G2/G7)', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Provider: cloudflare/i)).toBeInTheDocument();
-      expect(screen.getByText('Sales Playbook')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /delete sales playbook/i })).toBeInTheDocument();
     });
 
     const input = screen.getByLabelText('SalesMind AI prompt');
@@ -291,6 +292,63 @@ describe('RegisterPage & SalesMindPage (G2/G7)', () => {
       expect(screen.getByText('$25,000')).toBeInTheDocument();
       expect(screen.getByText('$18,000')).toBeInTheDocument();
       expect(screen.getByText('$43,000')).toBeInTheDocument();
+    });
+  });
+
+  it('FollowUpDraftModal generates editable draft and requires explicit approval before sending', async () => {
+    (api.post as any).mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: {
+          targetType: 'LEAD',
+          targetId: 'lead-1',
+          toEmail: 'rachel@starlight.example',
+          toName: 'Rachel Kowalski',
+          purpose: 'FIRST_CONTACT',
+          tone: 'PROFESSIONAL',
+          subject: 'Intro from SalesFlow',
+          bodyText: 'Hi Rachel, let us connect this week.',
+          requiresApproval: true,
+          disclaimer: 'Review before sending.',
+        },
+      },
+    });
+
+    renderWithProviders(
+      <FollowUpDraftModal
+        target={{ targetType: 'LEAD', targetId: 'lead-1', label: 'Rachel Kowalski' }}
+        onClose={() => undefined}
+      />
+    );
+
+    const generateBtn = screen.getByRole('button', { name: /generate draft/i });
+    fireEvent.submit(generateBtn.closest('form')!);
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Intro from SalesFlow')).toBeInTheDocument();
+    });
+
+    const sendBtn = screen.getByRole('button', { name: /approve & send/i });
+    expect(sendBtn).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /explicitly approve sending/i }));
+    expect(sendBtn).toBeEnabled();
+
+    (api.post as any).mockResolvedValueOnce({
+      data: { success: true, data: { sent: true, skipped: false, messageId: 'm1' } },
+    });
+    fireEvent.click(sendBtn);
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith(
+        '/ai/follow-ups/send',
+        expect.objectContaining({
+          targetType: 'LEAD',
+          targetId: 'lead-1',
+          toEmail: 'rachel@starlight.example',
+          approved: true,
+        })
+      );
     });
   });
 });

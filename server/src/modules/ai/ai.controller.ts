@@ -3,8 +3,15 @@ import { prisma } from '../../config/db';
 import { AppError } from '../../middleware/errorHandler';
 import { sendSuccess } from '../../utils/response';
 import { getAiQuotaStatus } from './ai.quota';
-import { ingestOrganizationDocument } from './ai.rag';
+import { canAccessDocumentLevel, ingestOrganizationDocument } from './ai.rag';
 import { runSalesMindChat } from './ai.service';
+import {
+  approveAndSendFollowUp,
+  dismissRecommendation,
+  generateFollowUpDraft,
+  getRecommendedNextActions,
+  getSmartFollowUps,
+} from './ai.assistant';
 import {
   estimateOpenDealProbabilities,
   ForecastPeriod,
@@ -26,13 +33,19 @@ export class AiController {
   static async listDocuments(req: any, res: Response, next: NextFunction) {
     try {
       const organizationId = req.organizationId || req.user.organizationId;
+      const allowManagersOnly = canAccessDocumentLevel(req.user.role, 'MANAGERS_ONLY');
       const docs = await prisma.organizationDocument.findMany({
-        where: { organizationId },
+        where: {
+          organizationId,
+          ...(allowManagersOnly ? {} : { accessLevel: 'ALL' }),
+        },
         orderBy: { createdAt: 'desc' },
         select: {
           id: true,
           title: true,
           fileType: true,
+          category: true,
+          accessLevel: true,
           status: true,
           createdAt: true,
           _count: { select: { chunks: true } },
@@ -47,12 +60,14 @@ export class AiController {
   static async ingestDocument(req: any, res: Response, next: NextFunction) {
     try {
       const organizationId = req.organizationId || req.user.organizationId;
-      const { title, fileType, content } = req.body;
+      const { title, fileType, category, accessLevel, content } = req.body;
       const doc = await ingestOrganizationDocument({
         organizationId,
         uploadedById: req.user.userId,
         title,
         fileType,
+        category,
+        accessLevel,
         content,
       });
 
@@ -155,6 +170,89 @@ export class AiController {
         period
       );
       return sendSuccess({ res, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async smartFollowUps(req: any, res: Response, next: NextFunction) {
+    try {
+      const organizationId = req.organizationId || req.user.organizationId;
+      const data = await getSmartFollowUps({
+        organizationId,
+        userId: req.user.userId,
+        role: req.user.role,
+      });
+      return sendSuccess({ res, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async recommendedActions(req: any, res: Response, next: NextFunction) {
+    try {
+      const organizationId = req.organizationId || req.user.organizationId;
+      const data = await getRecommendedNextActions({
+        organizationId,
+        userId: req.user.userId,
+        role: req.user.role,
+      });
+      return sendSuccess({ res, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async dismissRecommendation(req: any, res: Response, next: NextFunction) {
+    try {
+      const organizationId = req.organizationId || req.user.organizationId;
+      const { actionKey, entityType, entityId } = req.body;
+      await dismissRecommendation({
+        organizationId,
+        userId: req.user.userId,
+        actionKey,
+        entityType,
+        entityId,
+      });
+      return sendSuccess({ res, message: 'Recommendation dismissed' });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async draftFollowUpEmail(req: any, res: Response, next: NextFunction) {
+    try {
+      const organizationId = req.organizationId || req.user.organizationId;
+      const data = await generateFollowUpDraft({
+        organizationId,
+        userId: req.user.userId,
+        role: req.user.role,
+        ...req.body,
+      });
+      return sendSuccess({ res, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async sendFollowUpEmail(req: any, res: Response, next: NextFunction) {
+    try {
+      const organizationId = req.organizationId || req.user.organizationId;
+      const data = await approveAndSendFollowUp({
+        organizationId,
+        userId: req.user.userId,
+        role: req.user.role,
+        ...req.body,
+        ipAddress: req.ip,
+        userAgent: req.get('user-agent'),
+      });
+      return sendSuccess({
+        res,
+        data,
+        message: data.sent
+          ? 'Follow-up email sent and logged to CRM activities'
+          : 'Follow-up email logged (email delivery skipped in test/unconfigured mode)',
+      });
     } catch (error) {
       next(error);
     }

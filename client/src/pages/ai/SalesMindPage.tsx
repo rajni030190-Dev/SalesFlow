@@ -28,9 +28,18 @@ interface ChatTurn {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  ragStatus?: 'MATCHED' | 'NO_RELEVANT_DOCS' | 'DISABLED';
   toolsUsed?: string[];
   analytics?: Array<{ label: string; value: string }>;
-  sources?: Array<{ documentId: string; title: string; score: number }>;
+  sources?: Array<{
+    index?: number;
+    documentId: string;
+    title: string;
+    category?: string;
+    chunkIndex?: number;
+    score: number;
+    excerpt?: string;
+  }>;
 }
 
 const STARTER_PROMPTS = [
@@ -57,7 +66,10 @@ export const SalesMindPage: React.FC = () => {
 
   const [docTitle, setDocTitle] = useState('');
   const [docType, setDocType] = useState<'TXT' | 'MD' | 'CSV'>('MD');
+  const [docCategory, setDocCategory] = useState<'PLAYBOOK' | 'PRODUCT' | 'FAQ' | 'PRICING' | 'POLICY' | 'GENERAL'>('GENERAL');
+  const [docAccessLevel, setDocAccessLevel] = useState<'ALL' | 'MANAGERS_ONLY'>('ALL');
   const [docContent, setDocContent] = useState('');
+  const [expandedSourceKey, setExpandedSourceKey] = useState<string | null>(null);
   const [docError, setDocError] = useState<string | null>(null);
   const [docSuccess, setDocSuccess] = useState<string | null>(null);
   const [docToDelete, setDocToDelete] = useState<{ id: string; title: string } | null>(null);
@@ -94,6 +106,7 @@ export const SalesMindPage: React.FC = () => {
           id: `a-${Date.now()}`,
           role: 'assistant',
           content: res.answer,
+          ragStatus: res.ragStatus,
           toolsUsed: res.toolsUsed,
           analytics: res.analytics,
           sources: res.sources,
@@ -143,6 +156,8 @@ export const SalesMindPage: React.FC = () => {
       const res = await ingestMutation.mutateAsync({
         title: docTitle.trim(),
         fileType: docType,
+        category: docCategory,
+        accessLevel: docAccessLevel,
         content: docContent,
       });
       setDocSuccess(`Indexed "${res.title}" (${res.chunkCount} chunks).`);
@@ -285,15 +300,27 @@ export const SalesMindPage: React.FC = () => {
                               {t}
                             </span>
                           ))}
-                          {m.sources?.map((s) => (
-                            <span
-                              key={`${s.documentId}-${s.title}`}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            >
-                              <FileText className="w-3 h-3" aria-hidden="true" />
-                              {s.title} ({Math.round(s.score * 100)}%)
+                          {m.ragStatus === 'NO_RELEVANT_DOCS' && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
+                              No matching workspace docs found
                             </span>
-                          ))}
+                          )}
+                          {m.sources?.map((s, idx) => {
+                            const sKey = `${m.id}-${s.documentId}-${idx}`;
+                            const label = s.index ? `[Source ${s.index}] ${s.title}` : s.title;
+                            return (
+                              <button
+                                key={sKey}
+                                type="button"
+                                onClick={() => setExpandedSourceKey((prev) => (prev === sKey ? null : sKey))}
+                                title={s.excerpt || 'Click to view cited excerpt'}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors"
+                              >
+                                <FileText className="w-3 h-3" aria-hidden="true" />
+                                {label} ({Math.round(s.score * 100)}%)
+                              </button>
+                            );
+                          })}
                         </div>
                         <button
                           type="button"
@@ -315,6 +342,23 @@ export const SalesMindPage: React.FC = () => {
                         </button>
                       </div>
                     )}
+                    {m.role === 'assistant' &&
+                      m.sources?.map((s, idx) => {
+                        const sKey = `${m.id}-${s.documentId}-${idx}`;
+                        if (expandedSourceKey !== sKey || !s.excerpt) return null;
+                        return (
+                          <div
+                            key={`${sKey}-excerpt`}
+                            className="mt-2 p-2.5 rounded-lg bg-white border border-emerald-200 text-xs text-slate-700"
+                          >
+                            <p className="font-semibold text-emerald-800 mb-0.5">
+                              {s.index ? `[Source ${s.index}] ` : ''}
+                              {s.title} {s.category ? `· ${s.category}` : ''} (chunk #{(s.chunkIndex ?? 0) + 1})
+                            </p>
+                            <p className="text-slate-600 italic">&ldquo;{s.excerpt}&rdquo;</p>
+                          </div>
+                        );
+                      })}
                   </div>
                 </div>
               ))
@@ -389,6 +433,35 @@ export const SalesMindPage: React.FC = () => {
               required
             />
 
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Category</label>
+                <select
+                  value={docCategory}
+                  onChange={(e) => setDocCategory(e.target.value as any)}
+                  className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="GENERAL">General</option>
+                  <option value="PLAYBOOK">Sales Playbook</option>
+                  <option value="PRODUCT">Product Info</option>
+                  <option value="FAQ">FAQ</option>
+                  <option value="PRICING">Pricing</option>
+                  <option value="POLICY">Internal Policy</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Visibility</label>
+                <select
+                  value={docAccessLevel}
+                  onChange={(e) => setDocAccessLevel(e.target.value as any)}
+                  className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="ALL">All Team</option>
+                  <option value="MANAGERS_ONLY">Managers &amp; Admins</option>
+                </select>
+              </div>
+            </div>
+
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 Content
@@ -431,7 +504,7 @@ export const SalesMindPage: React.FC = () => {
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-slate-800 truncate">{d.title}</p>
                       <p className="text-[11px] text-slate-500">
-                        {d.fileType} · {d._count?.chunks ?? 0} chunks
+                        {d.fileType} · {d.category || 'GENERAL'} · {d.accessLevel === 'MANAGERS_ONLY' ? 'Managers Only' : 'All Team'} · {d._count?.chunks ?? 0} chunks
                       </p>
                     </div>
                     <button
