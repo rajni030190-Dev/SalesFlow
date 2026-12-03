@@ -1,10 +1,13 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import {
   Users,
   DollarSign,
   Target,
   Briefcase,
   Calendar,
+  Sparkles,
+  Kanban,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -23,6 +26,7 @@ import { StatCard } from '../../components/ui/StatCard';
 import { Badge } from '../../components/ui/Badge';
 import { CardSkeleton } from '../../components/ui/Skeleton';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { PageHeader } from '../../components/ui/PageHeader';
 import { useAuth } from '../../context/AuthContext';
 
 export const DashboardPage: React.FC = () => {
@@ -69,20 +73,34 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-8 max-w-7xl mx-auto">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-            Sales Overview & Performance
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Real-time pipeline metrics and revenue telemetry for {user?.organizationName}
-          </p>
-        </div>
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold self-start sm:self-auto">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
-          Database Sync Active
-        </div>
-      </div>
+      <PageHeader
+        title="Sales Overview & Performance"
+        subtitle={`Real-time pipeline metrics and revenue telemetry for ${user?.organizationName || 'your workspace'}`}
+        badge={
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+            Database Sync Active
+          </span>
+        }
+        actions={
+          <>
+            <Link
+              to="/pipeline"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+            >
+              <Kanban className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+              View Pipeline
+            </Link>
+            <Link
+              to="/salesmind"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors shadow-xs"
+            >
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              Open AI Copilot
+            </Link>
+          </>
+        }
+      />
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

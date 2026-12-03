@@ -14,6 +14,7 @@ import { Select } from '../../components/ui/Select';
 import { Badge } from '../../components/ui/Badge';
 import { CardSkeleton } from '../../components/ui/Skeleton';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 export const OrganizationSettingsPage: React.FC = () => {
   const { data: org, isLoading, isError, error, refetch } = useCurrentOrganization();
@@ -79,19 +80,15 @@ export const OrganizationSettingsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-            Organization Settings
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Manage tenant identity, base currency preferences, and workspace telemetry
-          </p>
-        </div>
-        <Badge variant="primary" size="md">
-          {org.billingTier || 'ENTERPRISE'} TIER
-        </Badge>
-      </div>
+      <PageHeader
+        title="Organization Settings"
+        subtitle="Manage tenant identity, base currency preferences, and workspace telemetry"
+        actions={
+          <Badge variant="primary" size="md">
+            {org.billingTier || 'ENTERPRISE'} TIER
+          </Badge>
+        }
+      />
 
       {/* Tenant Resource Summary */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

@@ -174,6 +174,8 @@ describe('RegisterPage & SalesMindPage (G2/G7)', () => {
     await waitFor(() => {
       expect(screen.getByText('Your open pipeline is $45,000.')).toBeInTheDocument();
       expect(screen.getByText('get_pipeline_summary')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /copy response/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /clear conversation/i })).toBeInTheDocument();
     });
 
     // Document deletion requires confirmation dialog

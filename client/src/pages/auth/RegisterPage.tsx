@@ -2,12 +2,13 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { TrendingUp, ShieldAlert, Eye, EyeOff } from 'lucide-react';
+import { ShieldAlert, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { registerFormSchema, RegisterFormData } from '../../schemas/auth.schema';
 import { getErrorMessage } from '../../lib/errors';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { BrandLogo } from '../../components/ui/BrandLogo';
 
 export const RegisterPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -41,23 +42,41 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-      <div
-        className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"
-        aria-hidden="true"
-      />
-
-      <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 text-center">
-        <div className="inline-flex w-12 h-12 rounded-xl bg-indigo-600 items-center justify-center text-white shadow-lg shadow-indigo-500/30 mb-4">
-          <TrendingUp className="w-7 h-7 stroke-[2.5]" aria-hidden="true" />
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        {/* Left Onboarding Panel */}
+        <div className="lg:col-span-5 text-center lg:text-left space-y-6">
+          <div className="flex justify-center lg:justify-start">
+            <BrandLogo size="lg" subtitle="Sales & Customer Intelligence" theme="dark" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              Create Your Workspace
+            </h1>
+            <p className="text-sm text-slate-400">
+              Start using SalesFlow CRM &amp; SalesMind AI for free
+            </p>
+          </div>
+          <ul className="hidden lg:space-y-3 lg:block text-xs text-slate-300 pt-1">
+            <li className="flex items-center gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+              <span>Dedicated multi-tenant workspace with default pipeline stages</span>
+            </li>
+            <li className="flex items-center gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+              <span>Company Admin role with team, quota, and audit controls</span>
+            </li>
+            <li className="flex items-center gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+              <span>Tenant-isolated SalesMind AI copilot and RAG knowledge base</span>
+            </li>
+          </ul>
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-white">Create Your Workspace</h1>
-        <p className="mt-1 text-sm text-slate-400">Start using SalesFlow CRM &amp; SalesMind AI for free</p>
-      </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md relative z-10">
-        <div className="bg-slate-900/90 backdrop-blur-md py-8 px-6 shadow-2xl rounded-2xl sm:px-10 border border-slate-800">
-          <form className="space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
+        {/* Right Registration Card */}
+        <div className="lg:col-span-7 w-full max-w-md mx-auto">
+          <div className="bg-slate-900 py-8 px-6 shadow-2xl rounded-2xl sm:px-10 border border-slate-800">
+            <form className="space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
             {serverError && (
               <div
                 role="alert"
@@ -76,7 +95,7 @@ export const RegisterPage: React.FC = () => {
               required
               {...register('organizationName')}
               error={errors.organizationName?.message}
-              className="bg-slate-800/90 border-slate-700 text-white placeholder:text-slate-500 focus:bg-slate-800 focus:border-indigo-500 focus:ring-indigo-500"
+              className="auth-dark-input bg-slate-800/90 border-slate-700 text-white placeholder:text-slate-500 focus:bg-slate-800 focus:border-indigo-500 focus:ring-indigo-500"
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -89,7 +108,7 @@ export const RegisterPage: React.FC = () => {
                 required
                 {...register('adminFirstName')}
                 error={errors.adminFirstName?.message}
-                className="bg-slate-800/90 border-slate-700 text-white placeholder:text-slate-500 focus:bg-slate-800 focus:border-indigo-500 focus:ring-indigo-500"
+                className="auth-dark-input bg-slate-800/90 border-slate-700 text-white placeholder:text-slate-500 focus:bg-slate-800 focus:border-indigo-500 focus:ring-indigo-500"
               />
               <Input
                 label="Last Name"
@@ -100,7 +119,7 @@ export const RegisterPage: React.FC = () => {
                 required
                 {...register('adminLastName')}
                 error={errors.adminLastName?.message}
-                className="bg-slate-800/90 border-slate-700 text-white placeholder:text-slate-500 focus:bg-slate-800 focus:border-indigo-500 focus:ring-indigo-500"
+                className="auth-dark-input bg-slate-800/90 border-slate-700 text-white placeholder:text-slate-500 focus:bg-slate-800 focus:border-indigo-500 focus:ring-indigo-500"
               />
             </div>
 
@@ -113,7 +132,7 @@ export const RegisterPage: React.FC = () => {
               required
               {...register('adminEmail')}
               error={errors.adminEmail?.message}
-              className="bg-slate-800/90 border-slate-700 text-white placeholder:text-slate-500 focus:bg-slate-800 focus:border-indigo-500 focus:ring-indigo-500"
+              className="auth-dark-input bg-slate-800/90 border-slate-700 text-white placeholder:text-slate-500 focus:bg-slate-800 focus:border-indigo-500 focus:ring-indigo-500"
             />
 
             <Input
@@ -125,7 +144,7 @@ export const RegisterPage: React.FC = () => {
               required
               {...register('password')}
               error={errors.password?.message}
-              className="bg-slate-800/90 border-slate-700 text-white placeholder:text-slate-500 focus:bg-slate-800 focus:border-indigo-500 focus:ring-indigo-500"
+              className="auth-dark-input bg-slate-800/90 border-slate-700 text-white placeholder:text-slate-500 focus:bg-slate-800 focus:border-indigo-500 focus:ring-indigo-500"
               rightElement={
                 <button
                   type="button"
@@ -148,12 +167,13 @@ export const RegisterPage: React.FC = () => {
             </Button>
           </form>
 
-          <p className="mt-6 text-center text-xs text-slate-400">
-            Already have an account?{' '}
-            <Link to="/login" className="font-semibold text-indigo-400 hover:text-indigo-300">
-              Sign in
-            </Link>
-          </p>
+            <p className="mt-6 text-center text-xs text-slate-400">
+              Already have an account?{' '}
+              <Link to="/login" className="font-semibold text-indigo-400 hover:text-indigo-300">
+                Sign in
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
     </div>

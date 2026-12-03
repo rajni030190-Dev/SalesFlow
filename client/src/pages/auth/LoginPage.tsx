@@ -2,12 +2,13 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { TrendingUp, ShieldAlert, CheckCircle2, Eye, EyeOff, Clock } from 'lucide-react';
+import { ShieldAlert, CheckCircle2, Eye, EyeOff, Clock, ShieldCheck, Sparkles, BarChart3 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { loginFormSchema, LoginFormData } from '../../schemas/auth.schema';
 import { getErrorMessage } from '../../lib/errors';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { BrandLogo } from '../../components/ui/BrandLogo';
 
 export const LoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -45,22 +46,53 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-      <div
-        className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"
-        aria-hidden="true"
-      />
-
-      <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 text-center">
-        <div className="inline-flex w-12 h-12 rounded-xl bg-indigo-600 items-center justify-center text-white shadow-lg shadow-indigo-500/30 mb-4">
-          <TrendingUp className="w-7 h-7 stroke-[2.5]" aria-hidden="true" />
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        {/* Left Brand & Value Panel (Desktop) */}
+        <div className="lg:col-span-5 text-center lg:text-left space-y-6">
+          <div className="flex justify-center lg:justify-start">
+            <BrandLogo size="lg" subtitle="Sales & Customer Intelligence" theme="dark" />
+          </div>
+          <div className="space-y-3">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              Close deals faster with tenant-isolated AI.
+            </h1>
+            <p className="text-sm text-slate-400 leading-relaxed">
+              Manage leads, accounts, quotations, and pipeline forecasting alongside a private RAG assistant grounded in your workspace playbooks.
+            </p>
+          </div>
+          <div className="hidden lg:grid gap-3 pt-2">
+            <div className="flex items-start gap-3 p-3 rounded-xl bg-slate-900/70 border border-slate-800/80">
+              <ShieldCheck className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" aria-hidden="true" />
+              <div>
+                <p className="text-xs font-semibold text-slate-200">Multi-Tenant Isolation &amp; RBAC</p>
+                <p className="text-[11px] text-slate-400">Strict organization boundaries and role-scoped access.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-3 rounded-xl bg-slate-900/70 border border-slate-800/80">
+              <Sparkles className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" aria-hidden="true" />
+              <div>
+                <p className="text-xs font-semibold text-slate-200">SalesMind AI Copilot</p>
+                <p className="text-[11px] text-slate-400">Live CRM telemetry + pgvector playbook citations.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-3 rounded-xl bg-slate-900/70 border border-slate-800/80">
+              <BarChart3 className="w-4 h-4 text-sky-400 mt-0.5 shrink-0" aria-hidden="true" />
+              <div>
+                <p className="text-xs font-semibold text-slate-200">End-to-End Revenue Pipeline</p>
+                <p className="text-[11px] text-slate-400">Kanban stages, quotations, quotas, and audit logs.</p>
+              </div>
+            </div>
+          </div>
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-white">SalesFlow</h1>
-        <p className="mt-1 text-sm text-slate-400">Sales & Customer Management Platform</p>
-      </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md relative z-10">
-        <div className="bg-slate-900/90 backdrop-blur-md py-8 px-6 shadow-2xl rounded-2xl sm:px-10 border border-slate-800">
+        {/* Right Auth Card */}
+        <div className="lg:col-span-7 w-full max-w-md mx-auto">
+          <div className="bg-slate-900 py-8 px-6 shadow-2xl rounded-2xl sm:px-10 border border-slate-800">
+            <div className="mb-6">
+              <h2 className="text-lg font-bold text-white">Welcome back</h2>
+              <p className="text-xs text-slate-400 mt-0.5">Sign in to your SalesFlow workspace</p>
+            </div>
           {sessionExpired && !serverError && (
             <div
               role="status"
@@ -91,7 +123,7 @@ export const LoginPage: React.FC = () => {
               required
               {...register('email')}
               error={errors.email?.message}
-              className="bg-slate-800/90 border-slate-700 text-white placeholder:text-slate-500 focus:bg-slate-800 focus:border-indigo-500 focus:ring-indigo-500"
+              className="auth-dark-input bg-slate-800/90 border-slate-700 text-white placeholder:text-slate-500 focus:bg-slate-800 focus:border-indigo-500 focus:ring-indigo-500"
             />
 
             <Input
@@ -103,7 +135,7 @@ export const LoginPage: React.FC = () => {
               required
               {...register('password')}
               error={errors.password?.message}
-              className="bg-slate-800/90 border-slate-700 text-white placeholder:text-slate-500 focus:bg-slate-800 focus:border-indigo-500 focus:ring-indigo-500"
+              className="auth-dark-input bg-slate-800/90 border-slate-700 text-white placeholder:text-slate-500 focus:bg-slate-800 focus:border-indigo-500 focus:ring-indigo-500"
               rightElement={
                 <button
                   type="button"
@@ -178,6 +210,7 @@ export const LoginPage: React.FC = () => {
                 Default password: SalesFlow2026!
               </span>
             </div>
+          </div>
           </div>
         </div>
       </div>

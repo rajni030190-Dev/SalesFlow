@@ -21,6 +21,7 @@ import { Pagination } from '../../components/ui/Pagination';
 import { SearchFilterBar } from '../../components/ui/SearchFilterBar';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { CardSkeleton } from '../../components/ui/Skeleton';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 export const CustomersPage: React.FC = () => {
   const [page, setPage] = useState(1);
@@ -262,24 +263,22 @@ export const CustomersPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">Customer Accounts</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Maintain 360-degree company profiles, verified contacts, and contractual agreements
-          </p>
-        </div>
-        <Button
-          size="sm"
-          onClick={() => {
-            reset();
-            setIsCreateOpen(true);
-          }}
-          leftIcon={<Plus className="w-3.5 h-3.5" />}
-        >
-          Add Customer
-        </Button>
-      </div>
+      <PageHeader
+        title="Customer Accounts"
+        subtitle="Maintain 360-degree company profiles, verified contacts, and contractual agreements"
+        actions={
+          <Button
+            size="sm"
+            onClick={() => {
+              reset();
+              setIsCreateOpen(true);
+            }}
+            leftIcon={<Plus className="w-3.5 h-3.5" />}
+          >
+            Add Customer
+          </Button>
+        }
+      />
 
       <SearchFilterBar
         search={search}

@@ -31,6 +31,7 @@ import { DataTable, Column } from '../../components/ui/DataTable';
 import { Pagination } from '../../components/ui/Pagination';
 import { SearchFilterBar } from '../../components/ui/SearchFilterBar';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 const SOURCE_OPTIONS = [
   { label: 'Website', value: 'WEBSITE' },
@@ -341,24 +342,22 @@ export const LeadsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">Leads & Prospects</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Capture, qualify, and convert incoming leads into customer accounts and pipeline deals
-          </p>
-        </div>
-        <Button
-          size="sm"
-          onClick={() => {
-            resetCreate();
-            setIsCreateOpen(true);
-          }}
-          leftIcon={<UserPlus className="w-3.5 h-3.5" />}
-        >
-          Add New Lead
-        </Button>
-      </div>
+      <PageHeader
+        title="Leads & Prospects"
+        subtitle="Capture, qualify, and convert incoming leads into customer accounts and pipeline deals"
+        actions={
+          <Button
+            size="sm"
+            onClick={() => {
+              resetCreate();
+              setIsCreateOpen(true);
+            }}
+            leftIcon={<UserPlus className="w-3.5 h-3.5" />}
+          >
+            Add New Lead
+          </Button>
+        }
+      />
 
       <SearchFilterBar
         search={search}

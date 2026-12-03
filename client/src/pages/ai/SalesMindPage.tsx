@@ -8,6 +8,9 @@ import {
   Database,
   ShieldCheck,
   AlertCircle,
+  Copy,
+  Check,
+  RotateCcw,
 } from 'lucide-react';
 import {
   useAiDocuments,
@@ -55,6 +58,17 @@ export const SalesMindPage: React.FC = () => {
   const [docError, setDocError] = useState<string | null>(null);
   const [docSuccess, setDocSuccess] = useState<string | null>(null);
   const [docToDelete, setDocToDelete] = useState<{ id: string; title: string } | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleCopy = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 2000);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
 
   const handleSend = async (textOverride?: string) => {
     const query = (textOverride ?? prompt).trim();
@@ -166,9 +180,25 @@ export const SalesMindPage: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Chat Column */}
-        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col min-h-[540px]">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex flex-col min-h-[540px]">
           <div className="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-sm font-semibold text-slate-800">Assistant Conversation</span>
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-semibold text-slate-800">Assistant Conversation</span>
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMessages([]);
+                    setChatError(null);
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded-md hover:bg-slate-100 transition-colors"
+                  aria-label="Clear conversation"
+                >
+                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                  Clear
+                </button>
+              )}
+            </div>
             <div className="flex items-center gap-4 text-xs text-slate-600">
               <label className="inline-flex items-center gap-1.5 cursor-pointer">
                 <input
@@ -219,33 +249,53 @@ export const SalesMindPage: React.FC = () => {
                   className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[85%] rounded-xl px-4 py-3 text-sm whitespace-pre-wrap ${
+                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap ${
                       m.role === 'user'
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-slate-50 border border-slate-200 text-slate-800'
+                        ? 'bg-indigo-600 text-white shadow-xs'
+                        : 'bg-slate-50 border border-slate-200/90 text-slate-800'
                     }`}
                   >
                     <p>{m.content}</p>
-                    {m.role === 'assistant' && ((m.toolsUsed?.length ?? 0) > 0 || (m.sources?.length ?? 0) > 0) && (
-                      <div className="mt-2.5 pt-2 border-t border-slate-200/80 flex flex-wrap gap-1.5 text-[11px]">
-                        {m.toolsUsed?.map((t) => (
-                          <span
-                            key={t}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200"
-                          >
-                            <Database className="w-3 h-3" aria-hidden="true" />
-                            {t}
-                          </span>
-                        ))}
-                        {m.sources?.map((s) => (
-                          <span
-                            key={`${s.documentId}-${s.title}`}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          >
-                            <FileText className="w-3 h-3" aria-hidden="true" />
-                            {s.title} ({Math.round(s.score * 100)}%)
-                          </span>
-                        ))}
+                    {m.role === 'assistant' && (
+                      <div className="mt-2.5 pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <div className="flex flex-wrap gap-1.5">
+                          {m.toolsUsed?.map((t) => (
+                            <span
+                              key={t}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200"
+                            >
+                              <Database className="w-3 h-3" aria-hidden="true" />
+                              {t}
+                            </span>
+                          ))}
+                          {m.sources?.map((s) => (
+                            <span
+                              key={`${s.documentId}-${s.title}`}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            >
+                              <FileText className="w-3 h-3" aria-hidden="true" />
+                              {s.title} ({Math.round(s.score * 100)}%)
+                            </span>
+                          ))}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(m.id, m.content)}
+                          className="inline-flex items-center gap-1 text-slate-400 hover:text-slate-700 px-1.5 py-0.5 rounded hover:bg-slate-200/60 transition-colors ml-auto"
+                          aria-label="Copy response"
+                        >
+                          {copiedId === m.id ? (
+                            <>
+                              <Check className="w-3 h-3 text-emerald-600" aria-hidden="true" />
+                              <span className="text-emerald-600">Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3 h-3" aria-hidden="true" />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </button>
                       </div>
                     )}
                   </div>

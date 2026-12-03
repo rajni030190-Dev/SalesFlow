@@ -30,6 +30,7 @@ import { DatePicker } from '../../components/ui/DatePicker';
 import { DataTable, Column } from '../../components/ui/DataTable';
 import { SearchFilterBar } from '../../components/ui/SearchFilterBar';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 const ACTIVITY_TYPE_OPTIONS = [
   { label: 'Phone Call', value: 'CALL' },
@@ -281,24 +282,22 @@ export const ActivitiesPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">Follow-ups & Tasks</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Track call notes, sales appointments, follow-up reminders, and client communications
-          </p>
-        </div>
-        <Button
-          size="sm"
-          onClick={() => {
-            reset();
-            setIsScheduleOpen(true);
-          }}
-          leftIcon={<Plus className="w-3.5 h-3.5" />}
-        >
-          Schedule Activity
-        </Button>
-      </div>
+      <PageHeader
+        title="Follow-ups & Tasks"
+        subtitle="Track call notes, sales appointments, follow-up reminders, and client communications"
+        actions={
+          <Button
+            size="sm"
+            onClick={() => {
+              reset();
+              setIsScheduleOpen(true);
+            }}
+            leftIcon={<Plus className="w-3.5 h-3.5" />}
+          >
+            Schedule Activity
+          </Button>
+        }
+      />
 
       <SearchFilterBar
         search={search}

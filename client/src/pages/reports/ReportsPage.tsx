@@ -18,6 +18,7 @@ import { Button } from '../../components/ui/Button';
 import { DataTable, Column } from '../../components/ui/DataTable';
 import { CardSkeleton } from '../../components/ui/Skeleton';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 const COLORS = ['#4f46e5', '#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'];
 
@@ -112,24 +113,20 @@ export const ReportsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-            Business Reports & Analytics
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Aggregate revenue, team conversion efficiencies, and historical win/loss ratios
-          </p>
-        </div>
-        <Button
-          size="sm"
-          onClick={handleExportReport}
-          disabled={repPerformance.length === 0}
-          leftIcon={<Download className="w-3.5 h-3.5" />}
-        >
-          Export CSV Report
-        </Button>
-      </div>
+      <PageHeader
+        title="Business Reports & Analytics"
+        subtitle="Aggregate revenue, team conversion efficiencies, and historical win/loss ratios"
+        actions={
+          <Button
+            size="sm"
+            onClick={handleExportReport}
+            disabled={repPerformance.length === 0}
+            leftIcon={<Download className="w-3.5 h-3.5" />}
+          >
+            Export CSV Report
+          </Button>
+        }
+      />
 
       {dashboard && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

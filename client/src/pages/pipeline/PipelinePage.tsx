@@ -21,6 +21,7 @@ import { Textarea } from '../../components/ui/Textarea';
 import { DatePicker } from '../../components/ui/DatePicker';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { PageHeader } from '../../components/ui/PageHeader';
 
 export const PipelinePage: React.FC = () => {
   const { data: columns = [], isLoading, isError, error, refetch } = useKanban();
@@ -184,29 +185,24 @@ export const PipelinePage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-7xl mx-auto flex flex-col min-h-[calc(100vh-8rem)]">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-              Sales Pipeline Kanban
-            </h2>
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/60">
-              ${totalPipelineValue.toLocaleString()} ({totalDealsCount} Deals)
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Drag-and-drop or select stages to move opportunities and forecast revenue
-          </p>
-        </div>
-
-        <Button
-          size="sm"
-          onClick={handleOpenNewDeal}
-          leftIcon={<Plus className="w-3.5 h-3.5" />}
-        >
-          Add Opportunity
-        </Button>
-      </div>
+      <PageHeader
+        title="Sales Pipeline Kanban"
+        subtitle="Drag-and-drop or select stages to move opportunities and forecast revenue"
+        badge={
+          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/60 tabular-nums">
+            ${totalPipelineValue.toLocaleString()} ({totalDealsCount} Deals)
+          </span>
+        }
+        actions={
+          <Button
+            size="sm"
+            onClick={handleOpenNewDeal}
+            leftIcon={<Plus className="w-3.5 h-3.5" />}
+          >
+            Add Opportunity
+          </Button>
+        }
+      />
 
       {/* Kanban Board Container */}
       <div className="flex-1 overflow-x-auto pb-4">
