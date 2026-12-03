@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus, CheckCircle2, XCircle, Pencil } from 'lucide-react';
 import { useKanban, useDealMutations } from '../../hooks/useDeals';
+import { useDealProbabilities } from '../../hooks/useSalesMindAI';
 import { useCustomers } from '../../hooks/useCustomers';
 import {
   dealFormSchema,
@@ -25,6 +26,8 @@ import { PageHeader } from '../../components/ui/PageHeader';
 
 export const PipelinePage: React.FC = () => {
   const { data: columns = [], isLoading, isError, error, refetch } = useKanban();
+  const { data: dealProbabilities = [] } = useDealProbabilities(true);
+  const dealProbMap = new Map(dealProbabilities.map((p) => [p.dealId, p]));
   const { data: customerData } = useCustomers({ limit: 100 });
   const customers = customerData?.customers || [];
 
@@ -293,6 +296,25 @@ export const PipelinePage: React.FC = () => {
                               {deal.customer?.companyName}
                             </span>
                           </div>
+
+                          {!isClosed && dealProbMap.has(deal.id) && (() => {
+                            const prob = dealProbMap.get(deal.id)!;
+                            const tooltip = [
+                              `Stage Baseline: ${prob.stageBaseline}% | Confidence: ${prob.confidence}`,
+                              ...prob.positiveFactors.map((f) => `+ ${f.detail}`),
+                              ...prob.negativeFactors.map((f) => `- ${f.detail}`),
+                              prob.disclaimer,
+                            ].join('\n');
+                            return (
+                              <div
+                                title={tooltip}
+                                className="flex items-center justify-between text-[10px] px-2 py-1 rounded bg-indigo-50/70 border border-indigo-100 text-indigo-700 cursor-help"
+                              >
+                                <span className="font-semibold">Est. Win: {prob.estimatedProbability}%</span>
+                                <span className="text-indigo-500">{prob.confidence} conf.</span>
+                              </div>
+                            );
+                          })()}
 
                           {/* Accessible Stage Selector */}
                           <div>

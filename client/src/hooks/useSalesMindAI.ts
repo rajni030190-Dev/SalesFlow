@@ -99,3 +99,86 @@ export function useSalesMindChat() {
     },
   });
 }
+
+export interface LeadScoreItem {
+  leadId: string;
+  name: string;
+  companyName: string | null;
+  status: string;
+  score: number;
+  priority: 'High' | 'Medium' | 'Low';
+  confidence: 'High' | 'Medium' | 'Low';
+  missingFields: string[];
+  factors: Array<{ label: string; impact: number; detail: string }>;
+}
+
+export interface DealProbabilityItem {
+  dealId: string;
+  title: string;
+  customerName: string;
+  stageName: string;
+  value: number;
+  stageBaseline: number;
+  estimatedProbability: number;
+  confidence: 'High' | 'Medium' | 'Low';
+  positiveFactors: Array<{ label: string; impact: number; detail: string }>;
+  negativeFactors: Array<{ label: string; impact: number; detail: string }>;
+  disclaimer: string;
+}
+
+export interface SalesForecastData {
+  period: 'THIS_MONTH' | 'NEXT_MONTH' | 'THIS_QUARTER';
+  periodStart: string;
+  periodEnd: string;
+  actualWonRevenue: number;
+  actualWonDeals: number;
+  predictedWeightedRevenue: number;
+  expectedTotalForecast: number;
+  conservativeForecast: number;
+  upsideForecast: number;
+  unscheduledOpenPipeline: number;
+  unscheduledDealsCount: number;
+  confidence: 'High' | 'Medium' | 'Low';
+  assumptions: string[];
+  drivers: string[];
+  disclaimer: string;
+}
+
+export function useLeadScores(enabled = true) {
+  return useQuery<LeadScoreItem[]>({
+    queryKey: ['ai', 'intelligence', 'leads'],
+    queryFn: async () => {
+      const res = await api.get('/ai/intelligence/leads');
+      return (res.data?.data || []) as LeadScoreItem[];
+    },
+    enabled,
+    retry: false,
+  });
+}
+
+export function useDealProbabilities(enabled = true) {
+  return useQuery<DealProbabilityItem[]>({
+    queryKey: ['ai', 'intelligence', 'deals'],
+    queryFn: async () => {
+      const res = await api.get('/ai/intelligence/deals');
+      return (res.data?.data || []) as DealProbabilityItem[];
+    },
+    enabled,
+    retry: false,
+  });
+}
+
+export function useSalesForecast(
+  period: 'THIS_MONTH' | 'NEXT_MONTH' | 'THIS_QUARTER' = 'THIS_MONTH',
+  enabled = true
+) {
+  return useQuery<SalesForecastData>({
+    queryKey: ['ai', 'intelligence', 'forecast', period],
+    queryFn: async () => {
+      const res = await api.get('/ai/intelligence/forecast', { params: { period } });
+      return res.data?.data as SalesForecastData;
+    },
+    enabled,
+    retry: false,
+  });
+}

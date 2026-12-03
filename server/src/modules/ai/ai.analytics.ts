@@ -1,5 +1,10 @@
 import { prisma } from '../../config/db';
 import { CrmToolContext } from './ai.tools';
+import {
+  estimateOpenDealProbabilities,
+  generateSalesForecast,
+  scoreOrganizationLeads,
+} from './ai.intelligence';
 
 export interface BiMetricChip {
   label: string;
@@ -270,9 +275,12 @@ export async function gatherBiContextForQuery(
   const wantMonthly = /\b(month|this month|last month|won|revenue|sales|compare|growth|mom)\b/.test(q);
   const wantLeaderboard = /\b(rep|representative|conversion|highest|top|leaderboard|performer|team)\b/.test(q);
   const wantLost = /\b(lost|loss|reason|reasons|why|churn)\b/.test(q);
-  const wantPriority = /\b(attention|urgent|priority|prioritize|overdue|immediate|follow)\b/.test(q);
+  const wantPriority = /\b(attention|urgent|priority|prioritize|overdue|immediate|follow|score|scoring)\b/.test(q);
+  const wantWinProb = /\b(win probability|probability|likely to close|win rate|forecast)\b/.test(q);
+  const wantForecast = /\b(forecast|predict|predicted|projected|projection|quarter|next month)\b/.test(q);
 
-  const isBiQuery = wantPipeline || wantMonthly || wantLeaderboard || wantLost || wantPriority;
+  const isBiQuery =
+    wantPipeline || wantMonthly || wantLeaderboard || wantLost || wantPriority || wantWinProb || wantForecast;
   if (!isBiQuery) {
     return { toolsUsed: [], contextText: '', metrics: [], isBiQuery: false };
   }
@@ -359,6 +367,61 @@ export async function gatherBiContextForQuery(
           : overdueActivities
               .map((a) => `- [${a.type}] ${a.subject} (due ${a.scheduledAt.toISOString().slice(0, 10)})`)
               .join('\n'))
+    );
+  }
+
+  if (/\b(score|scoring|lead score)\b/.test(q)) {
+    toolsUsed.push('ai_lead_scoring');
+    const scored = await scoreOrganizationLeads(ctx);
+    if (scored.length > 0) {
+      metrics.push({ label: 'Top Lead Score', value: `${scored[0].name} (${scored[0].score}/100)` });
+    }
+    sections.push(
+      scored.length === 0
+        ? 'AI LEAD SCORES: No open leads to score.'
+        : 'AI LEAD SCORES (0-100, deterministic):\n' +
+            scored
+              .slice(0, 6)
+              .map(
+                (l) =>
+                  `- ${l.name} (${l.companyName || 'Individual'}): score=${l.score}/100 (${l.priority}), confidence=${l.confidence}, missing=[${l.missingFields.join(', ')}]`
+              )
+              .join('\n')
+    );
+  }
+
+  if (wantWinProb) {
+    toolsUsed.push('ai_deal_win_probability');
+    const probs = await estimateOpenDealProbabilities(ctx);
+    if (probs.length > 0) {
+      metrics.push({ label: 'Highest Win Est.', value: `${probs[0].title} (${probs[0].estimatedProbability}%)` });
+    }
+    sections.push(
+      probs.length === 0
+        ? 'DEAL WIN PROBABILITIES: No open deals.'
+        : 'DEAL WIN PROBABILITIES (estimates, not guarantees):\n' +
+            probs
+              .slice(0, 6)
+              .map(
+                (d) =>
+                  `- ${d.title}: est=${d.estimatedProbability}% (stageBaseline=${d.stageBaseline}%), value=${formatMoney(d.value)}, confidence=${d.confidence}`
+              )
+              .join('\n')
+    );
+  }
+
+  if (wantForecast) {
+    toolsUsed.push('ai_sales_forecast');
+    const period = /\bnext month\b/.test(q)
+      ? 'NEXT_MONTH'
+      : /\bquarter\b/.test(q)
+      ? 'THIS_QUARTER'
+      : 'THIS_MONTH';
+    const f = await generateSalesForecast(ctx, period);
+    metrics.push({ label: 'Expected Forecast', value: formatMoney(f.expectedTotalForecast) });
+    metrics.push({ label: 'Actual Won', value: formatMoney(f.actualWonRevenue) });
+    sections.push(
+      `AI SALES FORECAST (${f.period}: ${f.periodStart} to ${f.periodEnd}, confidence=${f.confidence}): ActualWon=${formatMoney(f.actualWonRevenue)} (${f.actualWonDeals} deals), PredictedWeighted=${formatMoney(f.predictedWeightedRevenue)}, ExpectedTotal=${formatMoney(f.expectedTotalForecast)}, Conservative=${formatMoney(f.conservativeForecast)}, Upside=${formatMoney(f.upsideForecast)}, UnscheduledOpen=${formatMoney(f.unscheduledOpenPipeline)} (${f.unscheduledDealsCount} deals)`
     );
   }
 

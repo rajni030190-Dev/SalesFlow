@@ -10,6 +10,7 @@ import {
   Pencil,
 } from 'lucide-react';
 import { useLeads, useLeadMutations } from '../../hooks/useLeads';
+import { useLeadScores } from '../../hooks/useSalesMindAI';
 import { useUsers } from '../../hooks/useUsers';
 import {
   leadFormSchema,
@@ -81,6 +82,8 @@ export const LeadsPage: React.FC = () => {
   });
 
   const { data: users = [] } = useUsers({}, canManageAll);
+  const { data: leadScores = [] } = useLeadScores(true);
+  const leadScoreMap = new Map(leadScores.map((s) => [s.leadId, s]));
   const { createLead, updateLead, deleteLead, convertLead } = useLeadMutations();
 
   const {
@@ -275,6 +278,35 @@ export const LeadsPage: React.FC = () => {
     {
       header: 'Priority',
       cell: (row) => getPriorityBadge(row.priority),
+    },
+    {
+      header: 'AI Score',
+      cell: (row) => {
+        const scored = leadScoreMap.get(row.id);
+        if (!scored) {
+          return <span className="text-xs text-slate-400">—</span>;
+        }
+        const tooltip = [
+          `Confidence: ${scored.confidence}`,
+          ...scored.factors.map((f) => `• ${f.detail}`),
+          scored.missingFields.length > 0 ? `Missing: ${scored.missingFields.join(', ')}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n');
+        const variant =
+          scored.priority === 'High'
+            ? 'success'
+            : scored.priority === 'Medium'
+            ? 'warning'
+            : 'neutral';
+        return (
+          <span title={tooltip} className="inline-block cursor-help">
+            <Badge variant={variant} size="sm">
+              {scored.score}/100 ({scored.priority})
+            </Badge>
+          </span>
+        );
+      },
     },
     {
       header: 'Est. Value',

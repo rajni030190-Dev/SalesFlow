@@ -35,4 +35,9 @@ router.post('/documents', authorize(KB_ADMIN_ROLES), aiRateLimiter, validate(ing
 router.delete('/documents/:id', authorize(KB_ADMIN_ROLES), validate(documentIdParamSchema), AiController.deleteDocument);
 router.post('/chat', aiRateLimiter, validate(aiChatSchema), AiController.chat);
 
+// Deterministic AI Sales Intelligence (0 AI quota consumed)
+router.get('/intelligence/leads', AiController.leadScores);
+router.get('/intelligence/deals', AiController.dealProbabilities);
+router.get('/intelligence/forecast', AiController.salesForecast);
+
 export default router;

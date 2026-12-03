@@ -9,6 +9,7 @@ import { ToastProvider } from '../context/ToastContext';
 import { RegisterPage } from '../pages/auth/RegisterPage';
 import { SalesMindPage } from '../pages/ai/SalesMindPage';
 import { OnboardingChecklist } from '../components/dashboard/OnboardingChecklist';
+import { SalesForecastCard } from '../components/dashboard/SalesForecastCard';
 import api, { setAccessToken } from '../lib/api';
 
 vi.mock('../lib/api', async () => {
@@ -256,5 +257,40 @@ describe('RegisterPage & SalesMindPage (G2/G7)', () => {
       });
     });
     useAuthSpy.mockRestore();
+  });
+
+  it('SalesForecastCard renders actual won, predicted weighted, and confidence', async () => {
+    (api.get as any).mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          period: 'THIS_MONTH',
+          periodStart: '2026-12-01',
+          periodEnd: '2026-12-31',
+          actualWonRevenue: 25000,
+          actualWonDeals: 2,
+          predictedWeightedRevenue: 18000,
+          expectedTotalForecast: 43000,
+          conservativeForecast: 35000,
+          upsideForecast: 65000,
+          unscheduledOpenPipeline: 10000,
+          unscheduledDealsCount: 1,
+          confidence: 'High',
+          assumptions: ['A1', 'A2', '1 unscheduled deal excluded.'],
+          drivers: [],
+          disclaimer: 'Statistical estimate.',
+        },
+      },
+    });
+
+    renderWithProviders(<SalesForecastCard />);
+
+    await waitFor(() => {
+      expect(screen.getByText('AI Sales Forecast')).toBeInTheDocument();
+      expect(screen.getByText('High Confidence')).toBeInTheDocument();
+      expect(screen.getByText('$25,000')).toBeInTheDocument();
+      expect(screen.getByText('$18,000')).toBeInTheDocument();
+      expect(screen.getByText('$43,000')).toBeInTheDocument();
+    });
   });
 });

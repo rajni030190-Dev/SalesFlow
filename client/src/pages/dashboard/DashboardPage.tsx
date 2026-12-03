@@ -28,6 +28,7 @@ import { CardSkeleton } from '../../components/ui/Skeleton';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { OnboardingChecklist } from '../../components/dashboard/OnboardingChecklist';
+import { SalesForecastCard } from '../../components/dashboard/SalesForecastCard';
 import { useAuth } from '../../context/AuthContext';
 
 export const DashboardPage: React.FC = () => {
@@ -157,6 +158,9 @@ export const DashboardPage: React.FC = () => {
           iconBg="bg-purple-50"
         />
       </div>
+
+      {/* AI Sales Forecast */}
+      <SalesForecastCard />
 
       {/* Revenue Trajectory & Lead Funnel Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

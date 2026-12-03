@@ -5,6 +5,12 @@ import { sendSuccess } from '../../utils/response';
 import { getAiQuotaStatus } from './ai.quota';
 import { ingestOrganizationDocument } from './ai.rag';
 import { runSalesMindChat } from './ai.service';
+import {
+  estimateOpenDealProbabilities,
+  ForecastPeriod,
+  generateSalesForecast,
+  scoreOrganizationLeads,
+} from './ai.intelligence';
 
 export class AiController {
   static async status(req: any, res: Response, next: NextFunction) {
@@ -101,6 +107,54 @@ export class AiController {
       });
 
       return sendSuccess({ res, data: result });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async leadScores(req: any, res: Response, next: NextFunction) {
+    try {
+      const organizationId = req.organizationId || req.user.organizationId;
+      const data = await scoreOrganizationLeads({
+        organizationId,
+        userId: req.user.userId,
+        role: req.user.role,
+      });
+      return sendSuccess({ res, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async dealProbabilities(req: any, res: Response, next: NextFunction) {
+    try {
+      const organizationId = req.organizationId || req.user.organizationId;
+      const data = await estimateOpenDealProbabilities({
+        organizationId,
+        userId: req.user.userId,
+        role: req.user.role,
+      });
+      return sendSuccess({ res, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async salesForecast(req: any, res: Response, next: NextFunction) {
+    try {
+      const organizationId = req.organizationId || req.user.organizationId;
+      const rawPeriod = String(req.query.period || 'THIS_MONTH').toUpperCase();
+      const period: ForecastPeriod =
+        rawPeriod === 'NEXT_MONTH' || rawPeriod === 'THIS_QUARTER' ? rawPeriod : 'THIS_MONTH';
+      const data = await generateSalesForecast(
+        {
+          organizationId,
+          userId: req.user.userId,
+          role: req.user.role,
+        },
+        period
+      );
+      return sendSuccess({ res, data });
     } catch (error) {
       next(error);
     }
