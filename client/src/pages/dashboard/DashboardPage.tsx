@@ -27,6 +27,7 @@ import { Badge } from '../../components/ui/Badge';
 import { CardSkeleton } from '../../components/ui/Skeleton';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { OnboardingChecklist } from '../../components/dashboard/OnboardingChecklist';
 import { useAuth } from '../../context/AuthContext';
 
 export const DashboardPage: React.FC = () => {
@@ -101,6 +102,9 @@ export const DashboardPage: React.FC = () => {
           </>
         }
       />
+
+      {/* Workspace Onboarding Checklist */}
+      <OnboardingChecklist />
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

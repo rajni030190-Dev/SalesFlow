@@ -1,8 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, Pencil, Users } from 'lucide-react';
-import { useUsers, useTeams, useUserMutations } from '../../hooks/useUsers';
+import { Plus, Pencil, Users, Mail, Copy, Check, Trash2 } from 'lucide-react';
+import { useUsers, useTeams, useInvitations, useUserMutations } from '../../hooks/useUsers';
 import {
   createUserFormSchema,
   CreateUserFormData,
@@ -30,14 +30,23 @@ export const TeamsPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [isInviteOpen, setIsInviteOpen] = useState(false);
+  const [isEmailInviteOpen, setIsEmailInviteOpen] = useState(false);
   const [isTeamOpen, setIsTeamOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<any>(null);
+  const [inviteFirstName, setInviteFirstName] = useState('');
+  const [inviteLastName, setInviteLastName] = useState('');
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteRole, setInviteRole] = useState('SALES_EXECUTIVE');
+  const [inviteTeamId, setInviteTeamId] = useState('');
+  const [generatedInviteLink, setGeneratedInviteLink] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const { data: users = [], isLoading, isError, error, refetch } = useUsers({
     role: roleFilter || undefined,
   });
   const { data: teams = [], isError: isTeamsError, refetch: refetchTeams } = useTeams();
-  const { createUser, updateUser, createTeam } = useUserMutations();
+  const { data: invitations = [] } = useInvitations(isAdmin);
+  const { createUser, updateUser, createTeam, sendInvitation, revokeInvitation } = useUserMutations();
 
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -246,7 +255,7 @@ export const TeamsPage: React.FC = () => {
           </p>
         </div>
         {isAdmin && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -257,6 +266,22 @@ export const TeamsPage: React.FC = () => {
               leftIcon={<Users className="w-3.5 h-3.5" />}
             >
               New Team
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setGeneratedInviteLink(null);
+                setInviteFirstName('');
+                setInviteLastName('');
+                setInviteEmail('');
+                setInviteRole('SALES_EXECUTIVE');
+                setInviteTeamId('');
+                setIsEmailInviteOpen(true);
+              }}
+              leftIcon={<Mail className="w-3.5 h-3.5" />}
+            >
+              Invite by Email
             </Button>
             <Button
               size="sm"
@@ -518,6 +543,149 @@ export const TeamsPage: React.FC = () => {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Pending Invitations */}
+      {isAdmin && invitations.length > 0 && (
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+          <h3 className="text-sm font-bold text-slate-900 mb-3">
+            Pending Invitations ({invitations.length})
+          </h3>
+          <div className="divide-y divide-slate-100">
+            {invitations.map((inv: any) => (
+              <div
+                key={inv.id}
+                className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+              >
+                <div>
+                  <span className="font-semibold text-slate-800">
+                    {inv.firstName} {inv.lastName}
+                  </span>{' '}
+                  <span className="text-slate-500">({inv.email})</span>
+                  <span className="ml-2 inline-flex px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold">
+                    {inv.role}
+                  </span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => revokeInvitation.mutate(inv.id)}
+                  disabled={revokeInvitation.isPending}
+                  leftIcon={<Trash2 className="w-3.5 h-3.5 text-rose-500" />}
+                >
+                  Revoke
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Email Invitation Modal */}
+      <Modal
+        isOpen={isEmailInviteOpen}
+        onClose={() => setIsEmailInviteOpen(false)}
+        title="Invite Teammate by Email"
+      >
+        {generatedInviteLink ? (
+          <div className="space-y-4">
+            <p className="text-xs text-slate-600">
+              Invitation created. You can also copy and share this 72-hour invite link directly:
+            </p>
+            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <input
+                type="text"
+                readOnly
+                value={generatedInviteLink}
+                aria-label="Generated invitation link"
+                className="flex-1 bg-transparent text-xs text-slate-700 font-mono focus:outline-none"
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(generatedInviteLink);
+                  setCopiedLink(true);
+                  setTimeout(() => setCopiedLink(false), 2000);
+                }}
+                leftIcon={copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              >
+                {copiedLink ? 'Copied' : 'Copy'}
+              </Button>
+            </div>
+            <div className="flex justify-end">
+              <Button onClick={() => setIsEmailInviteOpen(false)}>Done</Button>
+            </div>
+          </div>
+        ) : (
+          <form
+            className="space-y-4"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const res = await sendInvitation.mutateAsync({
+                firstName: inviteFirstName,
+                lastName: inviteLastName,
+                email: inviteEmail,
+                role: inviteRole,
+                teamId: inviteTeamId || null,
+              });
+              if (res?.inviteLink) {
+                setGeneratedInviteLink(res.inviteLink);
+              } else {
+                setIsEmailInviteOpen(false);
+              }
+            }}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input
+                label="First Name"
+                required
+                value={inviteFirstName}
+                onChange={(e) => setInviteFirstName(e.target.value)}
+              />
+              <Input
+                label="Last Name"
+                required
+                value={inviteLastName}
+                onChange={(e) => setInviteLastName(e.target.value)}
+              />
+            </div>
+            <Input
+              label="Work Email"
+              type="email"
+              required
+              value={inviteEmail}
+              onChange={(e) => setInviteEmail(e.target.value)}
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Select
+                label="Role"
+                value={inviteRole}
+                onChange={(e) => setInviteRole(e.target.value)}
+                options={[
+                  { label: 'Sales Executive', value: 'SALES_EXECUTIVE' },
+                  { label: 'Sales Manager', value: 'SALES_MANAGER' },
+                  { label: 'Company Admin', value: 'COMPANY_ADMIN' },
+                ]}
+              />
+              <Select
+                label="Team (Optional)"
+                placeholder="No Team"
+                value={inviteTeamId}
+                onChange={(e) => setInviteTeamId(e.target.value)}
+                options={teams.map((t: any) => ({ label: t.name, value: t.id }))}
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
+              <Button variant="ghost" type="button" onClick={() => setIsEmailInviteOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" isLoading={sendInvitation.isPending}>
+                Send Invitation
+              </Button>
+            </div>
+          </form>
+        )}
       </Modal>
     </div>
   );

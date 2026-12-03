@@ -7,6 +7,7 @@ export const organizationSettingsSchema = z.object({
     .trim()
     .length(3, 'Currency must be a 3-letter ISO code (e.g. USD, EUR)')
     .transform((val) => val.toUpperCase()),
+  timezone: z.string().trim().min(1, 'Timezone is required').default('UTC'),
   logoUrl: z
     .string()
     .trim()

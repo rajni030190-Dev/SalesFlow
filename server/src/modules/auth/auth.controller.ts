@@ -428,4 +428,160 @@ export class AuthController {
       next(error);
     }
   }
+
+  static async getInvitation(req: Request, res: Response, next: NextFunction) {
+    try {
+      const rawToken = String(req.params.token || '').trim();
+      if (rawToken.length < 16) {
+        throw new AppError('Invalid invitation token', 400, 'INVALID_INVITATION');
+      }
+
+      const tokenHash = hashToken(rawToken);
+      const invitation = await prisma.userInvitation.findUnique({
+        where: { tokenHash },
+        select: {
+          email: true,
+          firstName: true,
+          lastName: true,
+          role: true,
+          expiresAt: true,
+          acceptedAt: true,
+          organization: { select: { name: true, isActive: true } },
+        },
+      });
+
+      if (!invitation || invitation.acceptedAt || invitation.expiresAt <= new Date()) {
+        throw new AppError('This invitation is invalid or has expired.', 404, 'INVITATION_EXPIRED');
+      }
+
+      if (!invitation.organization.isActive) {
+        throw new AppError('Organization workspace is inactive', 403, 'ORGANIZATION_INACTIVE');
+      }
+
+      return sendSuccess({
+        res,
+        data: {
+          email: invitation.email,
+          firstName: invitation.firstName,
+          lastName: invitation.lastName,
+          role: invitation.role,
+          organizationName: invitation.organization.name,
+          expiresAt: invitation.expiresAt,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async acceptInvitation(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { token, password } = req.body;
+      const tokenHash = hashToken(String(token).trim());
+
+      const invitation = await prisma.userInvitation.findUnique({
+        where: { tokenHash },
+        include: {
+          organization: { select: { id: true, name: true, isActive: true } },
+        },
+      });
+
+      if (!invitation || invitation.acceptedAt || invitation.expiresAt <= new Date()) {
+        throw new AppError('This invitation is invalid or has expired.', 400, 'INVITATION_EXPIRED');
+      }
+
+      if (!invitation.organization.isActive) {
+        throw new AppError('Organization workspace is inactive', 403, 'ORGANIZATION_INACTIVE');
+      }
+
+      const existingUser = await prisma.user.findUnique({ where: { email: invitation.email } });
+      if (existingUser) {
+        throw new AppError('An account with this email already exists.', 409, 'EMAIL_EXISTS');
+      }
+
+      const passwordHash = await hashPassword(password);
+
+      const user = await prisma.$transaction(async (tx) => {
+        const created = await tx.user.create({
+          data: {
+            organizationId: invitation.organizationId,
+            teamId: invitation.teamId,
+            email: invitation.email,
+            passwordHash,
+            firstName: invitation.firstName,
+            lastName: invitation.lastName,
+            role: invitation.role,
+            isActive: true,
+            lastLoginAt: new Date(),
+          },
+        });
+
+        await tx.userInvitation.update({
+          where: { id: invitation.id },
+          data: { acceptedAt: new Date() },
+        });
+
+        return created;
+      });
+
+      const accessToken = generateAccessToken({
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+        organizationId: user.organizationId,
+        teamId: user.teamId,
+      });
+
+      const refreshToken = generateRefreshToken({ userId: user.id });
+      const refreshTokenHash = hashToken(refreshToken);
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 7);
+
+      await prisma.refreshToken.create({
+        data: {
+          userId: user.id,
+          tokenHash: refreshTokenHash,
+          expiresAt,
+          ipAddress: req.ip || 'unknown',
+          userAgent: req.headers['user-agent'] || 'unknown',
+        },
+      });
+
+      res.cookie('refreshToken', refreshToken, REFRESH_COOKIE_OPTIONS);
+
+      await prisma.auditLog.create({
+        data: {
+          organizationId: user.organizationId,
+          userId: user.id,
+          action: 'ACCEPT_INVITATION',
+          entityType: 'USER',
+          entityId: user.id,
+          newValues: JSON.stringify({ email: user.email, role: user.role }),
+          ipAddress: req.ip || 'unknown',
+          userAgent: req.headers['user-agent'] || 'unknown',
+        },
+      });
+
+      return sendSuccess({
+        res,
+        statusCode: 201,
+        data: {
+          accessToken,
+          user: {
+            id: user.id,
+            email: user.email,
+            firstName: user.firstName,
+            lastName: user.lastName,
+            role: user.role,
+            organizationId: user.organizationId,
+            organizationName: invitation.organization.name,
+            teamId: user.teamId,
+          },
+        },
+        message: 'Invitation accepted',
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
 }

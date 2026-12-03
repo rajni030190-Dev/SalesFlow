@@ -3,10 +3,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as AuthContextModule from '../context/AuthContext';
 import { AuthProvider } from '../context/AuthContext';
 import { ToastProvider } from '../context/ToastContext';
 import { RegisterPage } from '../pages/auth/RegisterPage';
 import { SalesMindPage } from '../pages/ai/SalesMindPage';
+import { OnboardingChecklist } from '../components/dashboard/OnboardingChecklist';
 import api, { setAccessToken } from '../lib/api';
 
 vi.mock('../lib/api', async () => {
@@ -189,5 +191,67 @@ describe('RegisterPage & SalesMindPage (G2/G7)', () => {
     await waitFor(() => {
       expect(api.delete).toHaveBeenCalledWith('/ai/documents/doc-1');
     });
+  });
+
+  it('OnboardingChecklist renders setup steps and triggers sample-data load and dismiss', async () => {
+    const useAuthSpy = vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: {
+        id: 'u-1',
+        email: 'admin@test.com',
+        firstName: 'Priya',
+        lastName: 'Sharma',
+        role: 'COMPANY_ADMIN',
+        organizationId: 'org-1',
+        organizationName: 'Acme Corp',
+      } as any,
+      isLoading: false,
+      sessionExpired: false,
+      login: vi.fn(),
+      registerWorkspace: vi.fn(),
+      logout: vi.fn(),
+      refreshUser: vi.fn(),
+      hasRole: (roles: string[]) => roles.includes('COMPANY_ADMIN'),
+    });
+    (api.get as any).mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          onboardingCompleted: false,
+          hasSampleData: false,
+          steps: {
+            profileConfigured: true,
+            teamInvited: false,
+            leadAdded: false,
+            aiDocUploaded: false,
+          },
+        },
+      },
+    });
+    (api.post as any).mockResolvedValueOnce({
+      data: { success: true, data: { hasSampleData: true, created: true } },
+    });
+    (api.patch as any).mockResolvedValueOnce({
+      data: { success: true, data: { onboardingCompleted: true } },
+    });
+
+    renderWithProviders(<OnboardingChecklist />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Workspace Setup Checklist')).toBeInTheDocument();
+      expect(screen.getByText('1/4 complete')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /load sample data/i }));
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith('/organizations/current/sample-data');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /dismiss setup checklist/i }));
+    await waitFor(() => {
+      expect(api.patch).toHaveBeenCalledWith('/organizations/current/onboarding', {
+        onboardingCompleted: true,
+      });
+    });
+    useAuthSpy.mockRestore();
   });
 });

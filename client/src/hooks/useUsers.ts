@@ -74,9 +74,55 @@ export function useUserMutations() {
     },
   });
 
+  const sendInvitation = useMutation({
+    mutationFn: async (payload: {
+      firstName: string;
+      lastName: string;
+      email: string;
+      role: string;
+      teamId?: string | null;
+    }) => {
+      const res = await api.post('/users/invitations', payload);
+      return res.data?.data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      toast.success(data?.emailSent ? 'Invitation email sent' : 'Invitation link generated');
+    },
+    onError: (err) => {
+      toast.error(getErrorMessage(err, 'Failed to create invitation'));
+    },
+  });
+
+  const revokeInvitation = useMutation({
+    mutationFn: async (id: string) => {
+      await api.delete(`/users/invitations/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      toast.success('Invitation revoked');
+    },
+    onError: (err) => {
+      toast.error(getErrorMessage(err, 'Failed to revoke invitation'));
+    },
+  });
+
   return {
     createUser,
     updateUser,
     createTeam,
+    sendInvitation,
+    revokeInvitation,
   };
+}
+
+export function useInvitations(enabled = true) {
+  return useQuery({
+    queryKey: ['invitations'],
+    queryFn: async () => {
+      const res = await api.get('/users/invitations');
+      return (res.data?.data || []) as any[];
+    },
+    enabled,
+  });
 }

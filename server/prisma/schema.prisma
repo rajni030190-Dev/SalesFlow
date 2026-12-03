@@ -8,15 +8,19 @@ generator client {
 }
 
 model Organization {
-  id          String   @id @default(uuid())
-  name        String
-  slug        String   @unique
-  logoUrl     String?
-  billingTier String   @default("ENTERPRISE")
-  currency    String   @default("USD")
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                  String   @id @default(uuid())
+  name                String
+  slug                String   @unique
+  logoUrl             String?
+  billingTier         String   @default("ENTERPRISE")
+  subscriptionStatus  String   @default("ACTIVE")
+  currency            String   @default("USD")
+  timezone            String   @default("UTC")
+  onboardingCompleted Boolean  @default(false)
+  hasSampleData       Boolean  @default(false)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   users         User[]
   teams         Team[]
@@ -32,6 +36,7 @@ model Organization {
   auditLogs     AuditLog[]
   documents     OrganizationDocument[]
   aiUsageLogs   AiUsageLog[]
+  invitations   UserInvitation[]
 
   @@map("organizations")
 }
@@ -62,8 +67,9 @@ model User {
   salesTargets   SalesTarget[]
   notifications  Notification[]
   auditLogs      AuditLog[]
-  uploadedDocs   OrganizationDocument[]
-  aiUsageLogs    AiUsageLog[]
+  uploadedDocs    OrganizationDocument[]
+  aiUsageLogs     AiUsageLog[]
+  sentInvitations UserInvitation[] @relation("InvitedByUser")
 
   @@index([organizationId])
   @@index([organizationId, role])
@@ -97,8 +103,9 @@ model Team {
 
   organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   manager      User?         @relation("TeamManager", fields: [managerId], references: [id], onDelete: SetNull)
-  members      User[]        @relation("TeamMembers")
+  members      User[]           @relation("TeamMembers")
   salesTargets SalesTarget[]
+  invitations  UserInvitation[]
 
   @@index([organizationId])
   @@map("teams")
@@ -447,4 +454,27 @@ model AiUsageLog {
   @@index([organizationId, dateKey])
   @@index([userId, dateKey])
   @@map("ai_usage_logs")
+}
+
+model UserInvitation {
+  id             String    @id @default(uuid())
+  organizationId String
+  email          String
+  firstName      String
+  lastName       String
+  role           String    @default("SALES_EXECUTIVE")
+  teamId         String?
+  invitedById    String
+  tokenHash      String    @unique
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  team         Team?        @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  invitedBy    User         @relation("InvitedByUser", fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, email])
+  @@index([expiresAt])
+  @@map("user_invitations")
 }

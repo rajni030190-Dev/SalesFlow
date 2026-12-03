@@ -21,4 +21,10 @@ test.describe('Public Registration & SalesMind AI E2E', () => {
     await expect(page.getByText(/daily quota:/i)).toBeVisible();
     await expect(page.getByText(/workspace knowledge base/i)).toBeVisible();
   });
+
+  test('renders /accept-invite error state cleanly for missing token', async ({ page }) => {
+    await page.goto('/accept-invite');
+    await expect(page.getByRole('heading', { name: /accept workspace invitation/i })).toBeVisible();
+    await expect(page.getByText(/missing or invalid invitation link/i)).toBeVisible();
+  });
 });

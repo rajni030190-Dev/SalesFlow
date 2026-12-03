@@ -18,4 +18,12 @@ router.get('/', authorize(['SUPER_ADMIN']), validate(paginationQuerySchema), Org
 router.get('/current', tenantContext, authorize(['SUPER_ADMIN', 'COMPANY_ADMIN']), OrganizationsController.getCurrent);
 router.patch('/current', tenantContext, authorize(['SUPER_ADMIN', 'COMPANY_ADMIN']), validate(updateOrganizationSchema), OrganizationsController.updateCurrent);
 
+// Workspace onboarding status (accessible to all authenticated org members)
+router.get('/current/onboarding', tenantContext, OrganizationsController.getOnboarding);
+router.patch('/current/onboarding', tenantContext, authorize(['SUPER_ADMIN', 'COMPANY_ADMIN']), OrganizationsController.updateOnboarding);
+
+// Tenant-scoped sample data for new workspaces
+router.post('/current/sample-data', tenantContext, authorize(['SUPER_ADMIN', 'COMPANY_ADMIN']), OrganizationsController.loadSampleData);
+router.delete('/current/sample-data', tenantContext, authorize(['SUPER_ADMIN', 'COMPANY_ADMIN']), OrganizationsController.clearSampleData);
+
 export default router;

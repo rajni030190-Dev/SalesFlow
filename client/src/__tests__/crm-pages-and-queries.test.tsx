@@ -266,6 +266,7 @@ describe('CRM Pages, Sales Targets, Quotations, Leads & Error Handling', () => {
       expect(api.patch).toHaveBeenCalledWith('/organizations/current', {
         name: 'Apex Corp',
         currency: 'USD',
+        timezone: 'UTC',
         logoUrl: null,
       });
     });
