@@ -105,6 +105,7 @@ const globalApiLimiter = rateLimit({
   max: isTestEnv ? 10000 : 500, // Limit each IP
   standardHeaders: true,
   legacyHeaders: false,
+  skip: (req) => req.path === '/auth/register' || req.path === '/auth/login',
   handler: (_req, res) => {
     res.status(429).json({
       success: false,

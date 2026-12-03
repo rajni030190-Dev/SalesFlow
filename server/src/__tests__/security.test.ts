@@ -221,8 +221,14 @@ describe('Phase A Critical Security Remediation & RBAC Suite', () => {
   });
 
   describe('SEC-05: Refresh Token Rotation & Session Revocation', () => {
-    it('Scenario 7 & 8: Token rotation works, and revoked refresh token cannot be reused', async () => {
-      // 1. Fresh login to obtain clean tokens with dedicated user
+    it('Scenario 7 & 8: Token rotation works via HTTP-only cookies, and revoked refresh token cannot be reused', async () => {
+      const extractRefreshCookie = (setCookieHeader: string[] | string | undefined): string => {
+        const list = Array.isArray(setCookieHeader) ? setCookieHeader : setCookieHeader ? [setCookieHeader] : [];
+        const match = list.find((c) => c.startsWith('refreshToken='));
+        return match ? match.split(';')[0] : '';
+      };
+
+      // 1. Fresh login -> refreshToken is set via HttpOnly cookie, NOT in JSON body
       const loginRes = await request(app)
         .post('/api/v1/auth/login')
         .send({
@@ -230,39 +236,48 @@ describe('Phase A Critical Security Remediation & RBAC Suite', () => {
           password: 'SalesFlow2026!',
         });
 
-      const firstRefreshToken = loginRes.body.data?.refreshToken;
-      expect(firstRefreshToken).toBeDefined();
+      expect(loginRes.status).toBe(200);
+      expect(loginRes.body.data?.refreshToken).toBeUndefined();
+      const firstCookie = extractRefreshCookie(loginRes.headers['set-cookie']);
+      expect(firstCookie).toContain('refreshToken=');
 
-      // 2. Perform first refresh -> should succeed and issue second token
+      // 2. Perform first refresh via cookie -> should succeed and rotate cookie
       const refreshRes1 = await request(app)
         .post('/api/v1/auth/refresh')
-        .send({ refreshToken: firstRefreshToken });
+        .set('Cookie', firstCookie)
+        .send({});
 
       expect(refreshRes1.status).toBe(200);
       expect(refreshRes1.body.success).toBe(true);
-      const secondRefreshToken = refreshRes1.body.data?.refreshToken;
-      expect(secondRefreshToken).toBeDefined();
+      expect(refreshRes1.body.data?.accessToken).toBeDefined();
+      expect(refreshRes1.body.data?.refreshToken).toBeUndefined();
+      const secondCookie = extractRefreshCookie(refreshRes1.headers['set-cookie']);
+      expect(secondCookie).toContain('refreshToken=');
+      expect(secondCookie).not.toBe(firstCookie);
 
-      // 3. Attempt to REUSE firstRefreshToken -> MUST fail with 401 and trigger reuse detection
+      // 3. Attempt to REUSE firstCookie -> MUST fail with 401 and trigger reuse detection
       const reuseRes = await request(app)
         .post('/api/v1/auth/refresh')
-        .send({ refreshToken: firstRefreshToken });
+        .set('Cookie', firstCookie)
+        .send({});
 
       expect(reuseRes.status).toBe(401);
       expect(reuseRes.body.success).toBe(false);
 
-      // 4. Logout using second token -> should invalidate session
+      // 4. Logout using secondCookie -> should invalidate session
       const logoutRes = await request(app)
         .post('/api/v1/auth/logout')
-        .send({ refreshToken: secondRefreshToken });
+        .set('Cookie', secondCookie)
+        .send({});
 
       expect(logoutRes.status).toBe(200);
       expect(logoutRes.body.success).toBe(true);
 
-      // 5. Attempting to refresh with the logged out token should be rejected
+      // 5. Attempting to refresh with the logged out cookie should be rejected
       const postLogoutRefresh = await request(app)
         .post('/api/v1/auth/refresh')
-        .send({ refreshToken: secondRefreshToken });
+        .set('Cookie', secondCookie)
+        .send({});
 
       expect(postLogoutRefresh.status).toBe(401);
     });

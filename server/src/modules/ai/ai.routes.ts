@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { authenticate } from '../../middleware/authenticate';
+import { authorize } from '../../middleware/authorize';
 import { tenantContext } from '../../middleware/tenantContext';
 import { validate } from '../../middleware/validate';
 import { aiChatSchema, documentIdParamSchema, ingestDocumentSchema } from '../../schemas/ai.schema';
@@ -26,10 +27,12 @@ const aiRateLimiter = rateLimit({
 
 router.use(authenticate, tenantContext);
 
+const KB_ADMIN_ROLES = ['SUPER_ADMIN', 'COMPANY_ADMIN', 'SALES_MANAGER'];
+
 router.get('/status', AiController.status);
 router.get('/documents', AiController.listDocuments);
-router.post('/documents', aiRateLimiter, validate(ingestDocumentSchema), AiController.ingestDocument);
-router.delete('/documents/:id', validate(documentIdParamSchema), AiController.deleteDocument);
+router.post('/documents', authorize(KB_ADMIN_ROLES), aiRateLimiter, validate(ingestDocumentSchema), AiController.ingestDocument);
+router.delete('/documents/:id', authorize(KB_ADMIN_ROLES), validate(documentIdParamSchema), AiController.deleteDocument);
 router.post('/chat', aiRateLimiter, validate(aiChatSchema), AiController.chat);
 
 export default router;

@@ -140,4 +140,31 @@ describe('Authentication & Session Management API', () => {
       await prisma.organization.delete({ where: { id: orgId } });
     }
   });
+
+  it('omits refreshToken from register/login JSON, sets HttpOnly cookie, and exposes registerLimiter headers', async () => {
+    const uniqueEmail = `cookie-sec-${Date.now()}@testworkspace.com`;
+    const regRes = await request(app)
+      .post('/api/v1/auth/register')
+      .send({
+        organizationName: 'Cookie Security Org',
+        adminFirstName: 'Sec',
+        adminLastName: 'Tester',
+        adminEmail: uniqueEmail,
+        password: 'Password123!',
+      });
+
+    expect(regRes.status).toBe(201);
+    expect(regRes.body.data.refreshToken).toBeUndefined();
+    expect(regRes.headers['ratelimit-policy']).toContain('w=3600');
+
+    const regCookies = Array.isArray(regRes.headers['set-cookie'])
+      ? regRes.headers['set-cookie']
+      : [];
+    expect(regCookies.some((c: string) => c.startsWith('refreshToken=') && c.includes('HttpOnly'))).toBe(
+      true
+    );
+
+    const orgId = regRes.body.data.user.organizationId;
+    await prisma.organization.delete({ where: { id: orgId } });
+  });
 });

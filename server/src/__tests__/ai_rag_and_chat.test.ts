@@ -195,4 +195,64 @@ describe('SalesMind AI – RAG, Tools & Tenant Isolation (G5/G6)', () => {
       await prisma.aiUsageLog.deleteMany({ where: { organizationId: apexUser.organizationId } });
     }
   });
+
+  it('restricts Knowledge Base document upload and deletion to admins and managers (RBAC)', async () => {
+    vi.spyOn(aiProviderModule, 'requireAIProvider').mockReturnValue(createMockProvider());
+
+    const repLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: 'alex.reed@apexsolutions.com', password: 'SalesFlow2026!' });
+    const repToken = repLogin.body.data.accessToken;
+
+    const mgrLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: 'manager@apexsolutions.com', password: 'SalesFlow2026!' });
+    const mgrToken = mgrLogin.body.data.accessToken;
+    const mgrUser = mgrLogin.body.data.user;
+
+    // Sales Executive cannot upload documents
+    const repUploadRes = await request(app)
+      .post('/api/v1/ai/documents')
+      .set('Authorization', `Bearer ${repToken}`)
+      .send({
+        title: 'Rep Forbidden Doc',
+        fileType: 'TXT',
+        content: 'Unauthorized rep upload content for test.',
+      });
+    expect(repUploadRes.status).toBe(403);
+
+    // Sales Manager can upload documents
+    const mgrUploadRes = await request(app)
+      .post('/api/v1/ai/documents')
+      .set('Authorization', `Bearer ${mgrToken}`)
+      .send({
+        title: 'Manager Authorized Doc',
+        fileType: 'TXT',
+        content: 'Authorized manager upload content for RAG test.',
+      });
+    expect(mgrUploadRes.status).toBe(201);
+    const docId = mgrUploadRes.body.data.id;
+
+    try {
+      // Sales Executive can still list documents and chat, but cannot delete
+      const repListRes = await request(app)
+        .get('/api/v1/ai/documents')
+        .set('Authorization', `Bearer ${repToken}`);
+      expect(repListRes.status).toBe(200);
+
+      const repDeleteRes = await request(app)
+        .delete(`/api/v1/ai/documents/${docId}`)
+        .set('Authorization', `Bearer ${repToken}`);
+      expect(repDeleteRes.status).toBe(403);
+
+      // Sales Manager can delete
+      const mgrDeleteRes = await request(app)
+        .delete(`/api/v1/ai/documents/${docId}`)
+        .set('Authorization', `Bearer ${mgrToken}`);
+      expect(mgrDeleteRes.status).toBe(200);
+    } finally {
+      await prisma.organizationDocument.deleteMany({ where: { id: docId } });
+      await prisma.aiUsageLog.deleteMany({ where: { organizationId: mgrUser.organizationId } });
+    }
+  });
 });

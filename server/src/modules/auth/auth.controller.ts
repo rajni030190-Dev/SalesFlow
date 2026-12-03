@@ -84,7 +84,6 @@ export class AuthController {
         res,
         data: {
           accessToken,
-          refreshToken,
           user: {
             id: user.id,
             email: user.email,
@@ -197,7 +196,6 @@ export class AuthController {
         res,
         data: {
           accessToken: newAccessToken,
-          refreshToken: newRefreshToken,
         },
       });
     } catch (error) {
@@ -413,7 +411,6 @@ export class AuthController {
         statusCode: 201,
         data: {
           accessToken,
-          refreshToken,
           user: {
             id: user.id,
             email: user.email,
