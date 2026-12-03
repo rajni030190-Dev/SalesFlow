@@ -175,5 +175,17 @@ describe('RegisterPage & SalesMindPage (G2/G7)', () => {
       expect(screen.getByText('Your open pipeline is $45,000.')).toBeInTheDocument();
       expect(screen.getByText('get_pipeline_summary')).toBeInTheDocument();
     });
+
+    // Document deletion requires confirmation dialog
+    fireEvent.click(screen.getByRole('button', { name: /delete sales playbook/i }));
+    expect(screen.getByText(/delete knowledge base document/i)).toBeInTheDocument();
+    expect(api.delete).not.toHaveBeenCalled();
+
+    (api.delete as any).mockResolvedValueOnce({ data: { success: true } });
+    fireEvent.click(screen.getByRole('button', { name: /delete document/i }));
+
+    await waitFor(() => {
+      expect(api.delete).toHaveBeenCalledWith('/ai/documents/doc-1');
+    });
   });
 });

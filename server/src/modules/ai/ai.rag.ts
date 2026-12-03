@@ -2,7 +2,7 @@ import { prisma } from '../../config/db';
 import { env } from '../../config/env';
 import { AppError } from '../../middleware/errorHandler';
 import { requireAIProvider } from './ai.provider';
-import { assertAiQuotaAvailable, recordAiUsage } from './ai.quota';
+import { releaseAiQuotaReservation, reserveAiQuota } from './ai.quota';
 
 const MAX_DOCS_PER_ORG = 20;
 const MAX_CHUNKS_PER_DOC = 40;
@@ -75,9 +75,22 @@ export async function ingestOrganizationDocument(params: {
     throw new AppError('Document contains no readable text after sanitization.', 400, 'EMPTY_DOCUMENT');
   }
 
-  await assertAiQuotaAvailable(params.organizationId, params.uploadedById);
   const provider = requireAIProvider();
-  const embResult = await provider.generateEmbeddings(chunks);
+  const reservationId = await reserveAiQuota({
+    organizationId: params.organizationId,
+    userId: params.uploadedById,
+    action: 'INGEST',
+    model: provider.embedModel,
+    neuronsUsed: chunks.length * 2,
+  });
+
+  let embResult;
+  try {
+    embResult = await provider.generateEmbeddings(chunks);
+  } catch (err) {
+    await releaseAiQuotaReservation(reservationId);
+    throw err;
+  }
 
   const createdDoc = await prisma.$transaction(async (tx) => {
     const doc = await tx.organizationDocument.create({
@@ -132,14 +145,6 @@ export async function ingestOrganizationDocument(params: {
     }
   }
 
-  await recordAiUsage({
-    organizationId: params.organizationId,
-    userId: params.uploadedById,
-    action: 'INGEST',
-    model: embResult.model,
-    neuronsUsed: chunks.length * 2,
-  });
-
   return {
     id: createdDoc.id,
     title: createdDoc.title,
@@ -159,6 +164,7 @@ export interface RetrievedChunk {
 
 export async function retrieveRelevantChunks(params: {
   organizationId: string;
+  userId?: string;
   query: string;
   topK?: number;
 }): Promise<RetrievedChunk[]> {
@@ -170,9 +176,33 @@ export async function retrieveRelevantChunks(params: {
   if (docCount === 0) return [];
 
   const provider = requireAIProvider();
-  const queryEmb = await provider.generateEmbeddings([params.query]);
+  let reservationId: string | null = null;
+  if (params.userId) {
+    reservationId = await reserveAiQuota({
+      organizationId: params.organizationId,
+      userId: params.userId,
+      action: 'EMBEDDING',
+      model: provider.embedModel,
+      neuronsUsed: 2,
+    });
+  }
+
+  let queryEmb;
+  try {
+    queryEmb = await provider.generateEmbeddings([params.query]);
+  } catch (err) {
+    if (reservationId) {
+      await releaseAiQuotaReservation(reservationId);
+    }
+    throw err;
+  }
   const queryVec = queryEmb.embeddings[0];
-  if (!queryVec || queryVec.length === 0) return [];
+  if (!queryVec || queryVec.length === 0) {
+    if (reservationId) {
+      await releaseAiQuotaReservation(reservationId);
+    }
+    return [];
+  }
 
   // Attempt native pgvector HNSW query on PostgreSQL
   if (!env.DATABASE_URL.startsWith('file:') && queryVec.length === 768) {
@@ -204,11 +234,16 @@ export async function retrieveRelevantChunks(params: {
     }
   }
 
-  // SQLite / fallback tenant-scoped cosine similarity
+  // SQLite / fallback tenant-scoped cosine similarity (covers up to 20 docs * 40 chunks = 800)
   const chunks = await prisma.documentChunk.findMany({
     where: { organizationId: params.organizationId },
-    include: { document: { select: { title: true } } },
-    take: 250,
+    select: {
+      documentId: true,
+      content: true,
+      embedding: true,
+      document: { select: { title: true } },
+    },
+    take: 800,
   });
 
   const scored: RetrievedChunk[] = [];

@@ -55,7 +55,7 @@ export function useAiDocuments() {
 export function useIngestAiDocument() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (payload: { title: string; fileType: 'TXT' | 'MD' | 'CSV' | 'PDF'; content: string }) => {
+    mutationFn: async (payload: { title: string; fileType: 'TXT' | 'MD' | 'CSV'; content: string }) => {
       const res = await api.post('/ai/documents', payload);
       return res.data.data;
     },

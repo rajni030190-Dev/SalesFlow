@@ -30,7 +30,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 const api = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,
-  timeout: 25000,
+  timeout: 35000, // Accommodates Render Free tier cold-start wakeups
   headers: {
     'Content-Type': 'application/json',
   },

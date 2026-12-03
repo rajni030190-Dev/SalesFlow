@@ -19,6 +19,7 @@ import {
 import { getErrorMessage } from '../../lib/errors';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 
 interface ChatTurn {
   id: string;
@@ -53,6 +54,7 @@ export const SalesMindPage: React.FC = () => {
   const [docContent, setDocContent] = useState('');
   const [docError, setDocError] = useState<string | null>(null);
   const [docSuccess, setDocSuccess] = useState<string | null>(null);
+  const [docToDelete, setDocToDelete] = useState<{ id: string; title: string } | null>(null);
 
   const handleSend = async (textOverride?: string) => {
     const query = (textOverride ?? prompt).trim();
@@ -367,7 +369,7 @@ export const SalesMindPage: React.FC = () => {
                     </div>
                     <button
                       type="button"
-                      onClick={() => deleteMutation.mutate(d.id)}
+                      onClick={() => setDocToDelete({ id: d.id, title: d.title })}
                       disabled={deleteMutation.isPending}
                       aria-label={`Delete ${d.title}`}
                       className="p-1.5 text-slate-400 hover:text-rose-600 rounded transition-colors"
@@ -381,6 +383,20 @@ export const SalesMindPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={Boolean(docToDelete)}
+        onClose={() => setDocToDelete(null)}
+        onConfirm={async () => {
+          if (!docToDelete) return;
+          await deleteMutation.mutateAsync(docToDelete.id);
+          setDocToDelete(null);
+        }}
+        title="Delete Knowledge Base Document"
+        description={`Are you sure you want to remove "${docToDelete?.title ?? ''}"? Its indexed chunks will no longer be available to SalesMind AI.`}
+        confirmText="Delete Document"
+        isLoading={deleteMutation.isPending}
+      />
     </div>
   );
 };

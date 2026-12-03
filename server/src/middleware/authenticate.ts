@@ -31,14 +31,25 @@ export async function authenticate(
       throw new AppError('Invalid access token', 401, 'INVALID_TOKEN');
     }
 
-    // Verify user is still active in database
+    // Verify user and organization are still active in database
     const user = await prisma.user.findUnique({
       where: { id: payload.userId },
-      select: { id: true, isActive: true, role: true, organizationId: true, teamId: true },
+      select: {
+        id: true,
+        isActive: true,
+        role: true,
+        organizationId: true,
+        teamId: true,
+        organization: { select: { isActive: true } },
+      },
     });
 
     if (!user || !user.isActive) {
       throw new AppError('User account is inactive or not found', 401, 'USER_INACTIVE');
+    }
+
+    if (!user.organization?.isActive) {
+      throw new AppError('Organization workspace is inactive', 403, 'ORGANIZATION_INACTIVE');
     }
 
     (req as AuthenticatedRequest).user = {

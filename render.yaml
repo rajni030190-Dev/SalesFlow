@@ -41,3 +41,5 @@ services:
         value: "30"
       - key: AI_DAILY_ORG_LIMIT
         value: "100"
+      - key: AI_DAILY_GLOBAL_LIMIT
+        value: "400"

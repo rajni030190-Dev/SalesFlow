@@ -119,8 +119,27 @@ const globalApiLimiter = rateLimit({
   },
 });
 
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: isTestEnv ? 1000 : 5, // Strict public workspace creation limit
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).json({
+      success: false,
+      message: 'Too many workspace registrations from this IP. Please try again later.',
+      code: 'REGISTER_RATE_LIMIT_EXCEEDED',
+      errors: [],
+      error: {
+        code: 'REGISTER_RATE_LIMIT_EXCEEDED',
+        message: 'Too many workspace registrations from this IP. Please try again later.',
+      },
+    });
+  },
+});
+
 app.use('/api/v1/auth/login', authLimiter);
-app.use('/api/v1/auth/register', authLimiter);
+app.use('/api/v1/auth/register', registerLimiter);
 app.use('/api/v1', globalApiLimiter);
 
 // 5. Health Check & Reliability Probes

@@ -34,4 +34,5 @@ export const env = {
   OLLAMA_EMBED_MODEL: process.env.OLLAMA_EMBED_MODEL || 'nomic-embed-text',
   AI_DAILY_USER_LIMIT: parseInt(process.env.AI_DAILY_USER_LIMIT || '30', 10),
   AI_DAILY_ORG_LIMIT: parseInt(process.env.AI_DAILY_ORG_LIMIT || '100', 10),
+  AI_DAILY_GLOBAL_LIMIT: parseInt(process.env.AI_DAILY_GLOBAL_LIMIT || '400', 10),
 };

@@ -107,4 +107,37 @@ describe('Authentication & Session Management API', () => {
       await prisma.organization.delete({ where: { id: orgId } });
     }
   });
+
+  it('should reject requests when the user organization is deactivated (403 ORGANIZATION_INACTIVE)', async () => {
+    const uniqueEmail = `inactive-org-${Date.now()}@testworkspace.com`;
+    const regRes = await request(app)
+      .post('/api/v1/auth/register')
+      .send({
+        organizationName: 'Inactive Test Org',
+        adminFirstName: 'Test',
+        adminLastName: 'Admin',
+        adminEmail: uniqueEmail,
+        password: 'Password123!',
+      });
+
+    expect(regRes.status).toBe(201);
+    const orgId = regRes.body.data.user.organizationId;
+    const token = regRes.body.data.accessToken;
+
+    try {
+      await prisma.organization.update({
+        where: { id: orgId },
+        data: { isActive: false },
+      });
+
+      const meRes = await request(app)
+        .get('/api/v1/auth/me')
+        .set('Authorization', `Bearer ${token}`);
+
+      expect(meRes.status).toBe(403);
+      expect(meRes.body.error.code).toBe('ORGANIZATION_INACTIVE');
+    } finally {
+      await prisma.organization.delete({ where: { id: orgId } });
+    }
+  });
 });

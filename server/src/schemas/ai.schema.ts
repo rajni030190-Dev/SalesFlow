@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const ingestDocumentSchema = z.object({
   body: z.object({
     title: z.string().trim().min(2, 'Document title is required').max(200),
-    fileType: z.enum(['TXT', 'MD', 'CSV', 'PDF']).default('TXT'),
+    fileType: z.enum(['TXT', 'MD', 'CSV']).default('TXT'),
     content: z
       .string()
       .min(20, 'Document content must be at least 20 characters')
