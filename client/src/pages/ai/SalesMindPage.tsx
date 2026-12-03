@@ -29,13 +29,16 @@ interface ChatTurn {
   role: 'user' | 'assistant';
   content: string;
   toolsUsed?: string[];
+  analytics?: Array<{ label: string; value: string }>;
   sources?: Array<{ documentId: string; title: string; score: number }>;
 }
 
 const STARTER_PROMPTS = [
-  'Summarize my open pipeline and top deals',
-  'Which leads should I prioritize right now?',
-  'List my pending follow-ups and tasks',
+  'What is our total pipeline value?',
+  'Which sales representative has the highest conversion rate?',
+  "Compare this month's sales with last month",
+  'What are the biggest reasons for lost deals?',
+  'Which leads require immediate attention?',
   'What do our workspace playbooks say about discounts?',
 ];
 
@@ -92,6 +95,7 @@ export const SalesMindPage: React.FC = () => {
           role: 'assistant',
           content: res.answer,
           toolsUsed: res.toolsUsed,
+          analytics: res.analytics,
           sources: res.sources,
         },
       ]);
@@ -256,6 +260,19 @@ export const SalesMindPage: React.FC = () => {
                     }`}
                   >
                     <p>{m.content}</p>
+                    {m.role === 'assistant' && (m.analytics?.length ?? 0) > 0 && (
+                      <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px]">
+                        {m.analytics?.map((metric) => (
+                          <span
+                            key={`${metric.label}-${metric.value}`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white text-slate-700 border border-slate-200 font-medium shadow-2xs"
+                          >
+                            <span className="text-slate-400">{metric.label}:</span>
+                            <span className="font-bold text-slate-900">{metric.value}</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     {m.role === 'assistant' && (
                       <div className="mt-2.5 pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                         <div className="flex flex-wrap gap-1.5">

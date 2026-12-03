@@ -151,6 +151,7 @@ export class AnalyticsController {
   static async getRevenueTrends(req: any, res: Response, next: NextFunction) {
     try {
       const orgId = req.organizationId;
+      const repOnly = req.user.role === 'SALES_EXECUTIVE';
 
       // Group won deals by month for the last 6 months
       const sixMonthsAgo = new Date();
@@ -166,8 +167,10 @@ export class AnalyticsController {
       const wonDeals = await prisma.deal.findMany({
         where: {
           organizationId: orgId,
+          deletedAt: null,
           stageId: { in: wonStageIds },
           closedAt: { gte: sixMonthsAgo },
+          ...(repOnly ? { ownerUserId: req.user.userId } : {}),
         },
         select: { value: true, closedAt: true },
       });
@@ -203,9 +206,16 @@ export class AnalyticsController {
   static async getRepPerformance(req: any, res: Response, next: NextFunction) {
     try {
       const orgId = req.organizationId;
+      const repOnly = req.user.role === 'SALES_EXECUTIVE';
 
       const reps = await prisma.user.findMany({
-        where: { organizationId: orgId, role: { in: ['SALES_EXECUTIVE', 'SALES_MANAGER'] }, isActive: true },
+        where: {
+          organizationId: orgId,
+          isActive: true,
+          ...(repOnly
+            ? { id: req.user.userId }
+            : { role: { in: ['SALES_EXECUTIVE', 'SALES_MANAGER'] } }),
+        },
         select: {
           id: true,
           firstName: true,
@@ -251,9 +261,14 @@ export class AnalyticsController {
   static async getLeadSourcePerformance(req: any, res: Response, next: NextFunction) {
     try {
       const orgId = req.organizationId;
+      const repOnly = req.user.role === 'SALES_EXECUTIVE';
 
       const leads = await prisma.lead.findMany({
-        where: { organizationId: orgId, deletedAt: null },
+        where: {
+          organizationId: orgId,
+          deletedAt: null,
+          ...(repOnly ? { assignedUserId: req.user.userId } : {}),
+        },
         select: { source: true, status: true, estimatedValue: true },
       });
 

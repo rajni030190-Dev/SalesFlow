@@ -2,6 +2,7 @@ import { requireAIProvider } from './ai.provider';
 import { getAiQuotaStatus, releaseAiQuotaReservation, reserveAiQuota } from './ai.quota';
 import { retrieveRelevantChunks, RetrievedChunk } from './ai.rag';
 import { gatherCrmContextForQuery } from './ai.tools';
+import { BiMetricChip, gatherBiContextForQuery } from './ai.analytics';
 
 const SYSTEM_PROMPT = `You are SalesMind AI, an enterprise CRM assistant inside SalesFlow CRM.
 Rules:
@@ -26,14 +27,25 @@ export async function runSalesMindChat(params: {
 
   let toolsUsed: string[] = [];
   let crmContextText = 'CRM context disabled for this request.';
+  let analyticsContextText = '';
+  let analyticsMetrics: BiMetricChip[] = [];
+  let isBiQuery = false;
+
   if (params.includeCrmContext !== false) {
-    const bundle = await gatherCrmContextForQuery(params.message, {
+    const ctx = {
       organizationId: params.organizationId,
       userId: params.userId,
       role: params.role,
-    });
-    toolsUsed = bundle.toolsUsed;
-    crmContextText = bundle.contextText;
+    };
+    const [bundle, biBundle] = await Promise.all([
+      gatherCrmContextForQuery(params.message, ctx),
+      gatherBiContextForQuery(params.message, ctx),
+    ]);
+    toolsUsed = Array.from(new Set([...biBundle.toolsUsed, ...bundle.toolsUsed]));
+    crmContextText = bundle.contextText || 'No CRM records matched.';
+    analyticsContextText = biBundle.contextText;
+    analyticsMetrics = biBundle.metrics;
+    isBiQuery = biBundle.isBiQuery;
   }
 
   let sources: RetrievedChunk[] = [];
@@ -65,9 +77,9 @@ export async function runSalesMindChat(params: {
           .join('\n\n');
 
   const userPrompt = `<crm_context>
-${crmContextText}
+${escapePromptDelimiters(crmContextText)}
 </crm_context>
-
+${analyticsContextText ? `\n<analytics_context>\n${escapePromptDelimiters(analyticsContextText)}\n</analytics_context>\n` : ''}
 <retrieved_documents>
 ${docsText}
 </retrieved_documents>
@@ -83,7 +95,7 @@ ${escapePromptDelimiters(params.message)}
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },
       ],
-      temperature: 0.25,
+      temperature: isBiQuery ? 0.1 : 0.25,
       maxTokens: 700,
     });
   } catch (err) {
@@ -101,6 +113,7 @@ ${escapePromptDelimiters(params.message)}
       score: s.score,
     })),
     toolsUsed,
+    analytics: analyticsMetrics,
     model: completion.model,
     provider: completion.provider,
     quota,

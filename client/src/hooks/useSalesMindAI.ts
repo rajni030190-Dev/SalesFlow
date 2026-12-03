@@ -27,6 +27,7 @@ export interface SalesMindChatResponse {
   answer: string;
   sources: Array<{ documentId: string; title: string; score: number }>;
   toolsUsed: string[];
+  analytics?: Array<{ label: string; value: string }>;
   model: string;
   provider: string;
   quota: AiQuotaStatus;

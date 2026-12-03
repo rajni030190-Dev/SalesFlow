@@ -144,7 +144,8 @@ describe('RegisterPage & SalesMindPage (G2/G7)', () => {
         data: {
           answer: 'Your open pipeline is $45,000.',
           sources: [{ documentId: 'doc-1', title: 'Sales Playbook', score: 0.91 }],
-          toolsUsed: ['get_pipeline_summary'],
+          toolsUsed: ['get_pipeline_summary', 'bi_pipeline_metrics'],
+          analytics: [{ label: 'Open Pipeline', value: '$45,000' }],
           model: '@cf/meta/llama-3.1-8b-instruct',
           provider: 'cloudflare',
           quota: {
@@ -176,6 +177,8 @@ describe('RegisterPage & SalesMindPage (G2/G7)', () => {
     await waitFor(() => {
       expect(screen.getByText('Your open pipeline is $45,000.')).toBeInTheDocument();
       expect(screen.getByText('get_pipeline_summary')).toBeInTheDocument();
+      expect(screen.getByText('Open Pipeline:')).toBeInTheDocument();
+      expect(screen.getByText('$45,000')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /copy response/i })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /clear conversation/i })).toBeInTheDocument();
     });
