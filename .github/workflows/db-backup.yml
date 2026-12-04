@@ -1,0 +1,49 @@
+name: Database Backup (Logical pg_dump)
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check PROD_DATABASE_URL secret
+        id: check_secret
+        env:
+          PROD_DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: |
+          if [ -z "$PROD_DATABASE_URL" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "PROD_DATABASE_URL secret is not configured. Skipping backup."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install PostgreSQL client
+        if: steps.check_secret.outputs.configured == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Run pg_dump (custom format)
+        if: steps.check_secret.outputs.configured == 'true'
+        env:
+          PROD_DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: |
+          TIMESTAMP=$(date -u +%Y%m%d_%H%M%S)
+          mkdir -p backups
+          pg_dump "$PROD_DATABASE_URL" --format=custom --no-owner --no-acl -f "backups/salesflow_${TIMESTAMP}.dump"
+          pg_restore --list "backups/salesflow_${TIMESTAMP}.dump" > "backups/salesflow_${TIMESTAMP}.manifest.txt"
+          ls -lh backups/
+
+      - name: Upload private backup artifact (14-day retention)
+        if: steps.check_secret.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: salesflow-pg-backup-${{ github.run_id }}
+          path: backups/
+          retention-days: 14

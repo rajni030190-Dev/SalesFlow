@@ -36,6 +36,7 @@ export class ActivitiesController {
           deal: { select: { id: true, title: true } },
         },
         orderBy: { scheduledAt: 'asc' },
+        take: 200,
       });
 
       return sendSuccess({ res, data: activities });
@@ -71,6 +72,7 @@ export class ActivitiesController {
           deal: { select: { title: true } },
         },
         orderBy: { scheduledAt: 'asc' },
+        take: 200,
       });
 
       return sendSuccess({ res, data: activities });

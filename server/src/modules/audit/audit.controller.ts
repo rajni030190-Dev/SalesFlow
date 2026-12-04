@@ -1,14 +1,13 @@
 import { Response, NextFunction } from 'express';
 import { prisma } from '../../config/db';
 import { sendSuccess } from '../../utils/response';
+import { parsePaginationParams } from '../../utils/pagination';
 
 export class AuditController {
   static async listLogs(req: any, res: Response, next: NextFunction) {
     try {
       const { entityType, action, page = '1', limit = '50' } = req.query;
-      const pageNum = parseInt(page as string, 10);
-      const limitNum = parseInt(limit as string, 10);
-      const skip = (pageNum - 1) * limitNum;
+      const { page: pageNum, limit: limitNum, skip } = parsePaginationParams(page, limit, 50, 100);
 
       const where: any = {
         organizationId: req.organizationId,

@@ -12,6 +12,7 @@
     "prisma:push": "prisma db push",
     "db:push:prod": "npx prisma db push --schema=prisma/schema.postgresql.prisma",
     "db:seed": "tsx prisma/seed.ts",
+    "db:verify": "tsx scripts/verify-db-safety.ts",
     "seed:prod": "npx prisma generate --schema=prisma/schema.postgresql.prisma && tsx prisma/seed.ts",
     "test": "vitest run"
   },

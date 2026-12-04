@@ -36,10 +36,11 @@ jobs:
       - name: Install client dependencies
         run: npm --prefix client ci
 
-      - name: Validate Prisma schemas (Dev & Prod)
+      - name: Validate Prisma schemas & DB safety (Dev & Prod)
         run: |
           npx --prefix server prisma validate --schema=server/prisma/schema.prisma
           DATABASE_URL="postgresql://postgres:postgres@localhost:5432/salesflow" npx --prefix server prisma validate --schema=server/prisma/schema.postgresql.prisma
+          npm --prefix server run db:verify
 
       - name: Prepare test database and seed
         run: |

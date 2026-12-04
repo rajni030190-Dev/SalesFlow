@@ -35,7 +35,7 @@ export function requestCorrelation(req: Request, res: Response, next: NextFuncti
       };
 
       if (res.statusCode >= 500) {
-        logger.error(`HTTP ${req.method} ${context.url} finished with ${res.statusCode}`, context);
+        logger.error(`HTTP ${req.method} ${context.url} finished with ${res.statusCode}`, undefined, context);
       } else if (res.statusCode >= 400) {
         logger.warn(`HTTP ${req.method} ${context.url} returned client error ${res.statusCode}`, context);
       } else {

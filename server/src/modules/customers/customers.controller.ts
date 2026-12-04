@@ -3,14 +3,13 @@ import { prisma } from '../../config/db';
 import { sendSuccess } from '../../utils/response';
 import { AppError } from '../../middleware/errorHandler';
 import { createAuditLog } from '../../utils/auditLogger';
+import { parsePaginationParams } from '../../utils/pagination';
 
 export class CustomersController {
   static async listCustomers(req: any, res: Response, next: NextFunction) {
     try {
       const { search, page = '1', limit = '25' } = req.query;
-      const pageNum = parseInt(page as string, 10);
-      const limitNum = parseInt(limit as string, 10);
-      const skip = (pageNum - 1) * limitNum;
+      const { page: pageNum, limit: limitNum, skip } = parsePaginationParams(page, limit, 25, 100);
 
       const where: any = {
         organizationId: req.organizationId,

@@ -18,19 +18,38 @@ export interface LogContext {
 
 const SENSITIVE_KEYS = new Set([
   'password',
+  'passwordhash',
   'refreshtoken',
   'token',
+  'tokenhash',
   'authorization',
   'cookie',
   'secret',
   'jwt',
   'apikey',
+  'api_key',
   'creditcard',
   'access_token',
   'refresh_token',
+  'reset_token',
+  'brevo_api_key',
+  'cloudflare_api_token',
+  'client_secret',
+  'session',
+  'ssn',
 ]);
 
+function redactStringSecrets(val: string): string {
+  return val
+    .replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, 'Bearer [REDACTED]')
+    .replace(/([a-zA-Z0-9_-]*(?:token|secret|password|apikey)=)[^\s&]+/gi, '$1[REDACTED]');
+}
+
 export function redactSensitiveData(obj: any): any {
+  if (typeof obj === 'string') {
+    return redactStringSecrets(obj);
+  }
+
   if (!obj || typeof obj !== 'object') {
     return obj;
   }
@@ -45,6 +64,8 @@ export function redactSensitiveData(obj: any): any {
       redacted[key] = '[REDACTED]';
     } else if (typeof value === 'object' && value !== null) {
       redacted[key] = redactSensitiveData(value);
+    } else if (typeof value === 'string') {
+      redacted[key] = redactStringSecrets(value);
     } else {
       redacted[key] = value;
     }
@@ -121,6 +142,11 @@ class Logger {
   }
 
   error(message: string, error?: any, context?: LogContext) {
+    // Support both logger.error(msg, err, ctx) and logger.error(msg, ctx)
+    if (error && !(error instanceof Error) && !context && typeof error === 'object') {
+      this.output('error', message, error as LogContext, undefined);
+      return;
+    }
     this.output('error', message, context, error);
   }
 

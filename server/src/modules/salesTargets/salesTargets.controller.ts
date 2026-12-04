@@ -220,19 +220,20 @@ export class SalesTargetsController {
         dealWhere.ownerUserId = target.userId;
       } else if (target.teamId) {
         const teamMembers = await prisma.user.findMany({
-          where: { teamId: target.teamId },
+          where: { teamId: target.teamId, organizationId: req.organizationId },
           select: { id: true },
         });
         dealWhere.ownerUserId = { in: teamMembers.map((m) => m.id) };
       }
 
-      const closedDeals = await prisma.deal.findMany({
+      const dealStats = await prisma.deal.aggregate({
         where: dealWhere,
-        select: { value: true },
+        _sum: { value: true },
+        _count: { id: true },
       });
 
-      const achievedRevenue = closedDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
-      const achievedDeals = closedDeals.length;
+      const achievedRevenue = Number(dealStats._sum.value || 0);
+      const achievedDeals = dealStats._count.id;
 
       const updated = await prisma.salesTarget.update({
         where: { id },

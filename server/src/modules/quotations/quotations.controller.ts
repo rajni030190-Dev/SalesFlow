@@ -67,6 +67,7 @@ export class QuotationsController {
           _count: { select: { items: true } },
         },
         orderBy: { createdAt: 'desc' },
+        take: 200,
       });
 
       return sendSuccess({ res, data: quotations });

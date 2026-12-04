@@ -6,6 +6,7 @@ import { rateLimit } from 'express-rate-limit';
 import { errorHandler } from './middleware/errorHandler';
 import { requestCorrelation } from './middleware/requestCorrelation';
 import { prisma } from './config/db';
+import { logger } from './utils/logger';
 
 // Route imports
 import authRoutes from './modules/auth/auth.routes';
@@ -155,7 +156,8 @@ app.get('/health', (_req: Request, res: Response) => {
 });
 
 // Readiness probe: verifies live database connectivity
-app.get('/health/ready', async (_req: Request, res: Response) => {
+app.get('/health/ready', async (req: Request, res: Response) => {
+  const startNs = process.hrtime.bigint();
   try {
     // Ping database with 3 second timeout
     await Promise.race([
@@ -163,12 +165,18 @@ app.get('/health/ready', async (_req: Request, res: Response) => {
       new Promise((_, reject) => setTimeout(() => reject(new Error('DB Timeout')), 3000)),
     ]);
 
+    const latencyMs = Math.round((Number(process.hrtime.bigint() - startNs) / 1_000_000) * 100) / 100;
     return res.status(200).json({
       status: 'ready',
       database: 'connected',
+      latencyMs,
+      uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
+    logger.error('Readiness probe failed: database connectivity check error', error, {
+      requestId: req.id,
+    });
     return res.status(503).json({
       status: 'unready',
       database: 'disconnected',

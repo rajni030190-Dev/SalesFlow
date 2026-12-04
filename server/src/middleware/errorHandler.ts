@@ -3,12 +3,13 @@ import { ZodError } from 'zod';
 import { sendError } from '../utils/response';
 import { AppError } from '../utils/errors';
 import { Prisma } from '@prisma/client';
+import { logger } from '../utils/logger';
 
 export * from '../utils/errors';
 
 export function errorHandler(
   err: any,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ): Response {
@@ -97,15 +98,19 @@ export function errorHandler(
 
   // 6. Unhandled Internal Errors
   const isProduction = process.env.NODE_ENV === 'production';
-  if (!isProduction && process.env.NODE_ENV !== 'test') {
-    console.error('[CRITICAL] Unhandled server error:', err);
-  }
+  logger.error('Unhandled server error', err, {
+    requestId: req.id,
+    method: req.method,
+    url: req.originalUrl || req.url,
+    organizationId: (req as any).organizationId,
+    userId: (req as any).user?.userId,
+  });
 
   return sendError({
     res,
     statusCode: 500,
-    message: isProduction ? 'An unexpected internal error occurred' : (err.message || 'An unexpected internal error occurred'),
+    message: isProduction ? 'An unexpected internal error occurred' : (err?.message || 'An unexpected internal error occurred'),
     code: 'INTERNAL_SERVER_ERROR',
-    details: isProduction ? undefined : { stack: err.stack },
+    details: isProduction ? undefined : { stack: err?.stack },
   });
 }

@@ -1,5 +1,6 @@
 import { Request } from 'express';
 import { prisma } from '../config/db';
+import { logger } from './logger';
 
 interface AuditLogParams {
   req: Request;
@@ -38,6 +39,11 @@ export async function createAuditLog({
       },
     });
   } catch (error) {
-    console.error('Failed to create audit log:', error);
+    logger.error('Failed to create audit log', error, {
+      requestId: req.id,
+      action,
+      entityType,
+      entityId,
+    });
   }
 }

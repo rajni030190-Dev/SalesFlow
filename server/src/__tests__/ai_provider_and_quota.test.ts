@@ -120,6 +120,8 @@ describe('SalesMind AI – Provider & Quota Layer (G3/G4)', () => {
     process.env.AI_DAILY_GLOBAL_LIMIT = '3';
     process.env.AI_DAILY_USER_LIMIT = '2';
 
+    await prisma.aiUsageLog.deleteMany({});
+
     try {
       // Concurrency test: 5 parallel reservations for apexAdmin when userLimit=2
       const results = await Promise.allSettled(
@@ -182,6 +184,8 @@ describe('SalesMind AI – Provider & Quota Layer (G3/G4)', () => {
     process.env.AI_DAILY_GLOBAL_LIMIT = '10';
     process.env.AI_DAILY_ORG_LIMIT = '2';
     process.env.AI_DAILY_USER_LIMIT = '5';
+
+    await prisma.aiUsageLog.deleteMany({});
 
     try {
       const r1 = await reserveAiQuota({

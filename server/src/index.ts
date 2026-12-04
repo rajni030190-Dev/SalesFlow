@@ -3,6 +3,8 @@ import { env } from './config/env';
 import { prisma } from './config/db';
 import { logger } from './utils/logger';
 import { Server } from 'http';
+import { scheduleBackgroundJobs, stopBackgroundJobs } from './jobs/jobRunner';
+import { maintenanceJobs } from './jobs/maintenanceJobs';
 
 let server: Server | null = null;
 
@@ -15,6 +17,10 @@ async function bootstrap() {
       logger.info(`SalesFlow API Server running at http://localhost:${env.PORT}`);
       logger.info(`Environment: ${env.NODE_ENV}`);
       logger.info(`API Documentation available at: http://localhost:${env.PORT}/api/v1/docs`);
+
+      if (env.NODE_ENV !== 'test') {
+        scheduleBackgroundJobs(maintenanceJobs);
+      }
     });
   } catch (error) {
     logger.error('Fatal: Failed to start SalesFlow API Server', error);
@@ -25,6 +31,7 @@ async function bootstrap() {
 // Graceful Shutdown Coordinator
 async function gracefulShutdown(signal: string) {
   logger.info(`Received ${signal}. Starting graceful shutdown...`);
+  stopBackgroundJobs();
 
   if (server) {
     server.close(async () => {
